@@ -264,8 +264,13 @@ jobs:
           --logHeapUsage \
           --runInBand \
           --silent \
-          '--testPathPattern=/packages/(?!store/)'
+          '--testPathPattern=/packages/(?!store(-graph)?/)'
         timeout-minutes: 10
+
+      - name: Run node --test under /packages/store-graph/
+        run: npm test
+        timeout-minutes: 5
+        working-directory: ./packages/store-graph/
 
       - name: Run node --test under /packages/store/
         run: npm test
