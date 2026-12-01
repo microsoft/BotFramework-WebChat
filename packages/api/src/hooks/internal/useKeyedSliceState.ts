@@ -1,7 +1,7 @@
 import { useReduxContext } from '@msinternal/botframework-webchat-redux-store';
 import { useSyncExternalStore } from '@msinternal/botframework-webchat-react-hooks';
 import { SliceStoreRegistry, type KeyedSlice } from 'botframework-webchat-core/internal.js';
-import { useCallback } from 'react';
+import { useCallback, useMemo } from 'react';
 import { useRefFrom } from 'use-ref-from';
 
 /**
@@ -11,7 +11,11 @@ import { useRefFrom } from 'use-ref-from';
  *
  * The slice is listed in the slice store on first use. Change it by dispatching an action its `keyOf()` routes to the key.
  */
-export default function useKeyedSliceState<S>(slice: KeyedSlice<S>, key: string, initialState?: S | undefined): S {
+export default function useKeyedSliceState<S>(
+  slice: KeyedSlice<S>,
+  key: string,
+  initialState?: S | undefined
+): readonly [S] {
   const { store } = useReduxContext();
   const initialStateRef = useRefFrom(initialState);
   const sliceStore = SliceStoreRegistry.get(store);
@@ -22,8 +26,10 @@ export default function useKeyedSliceState<S>(slice: KeyedSlice<S>, key: string,
 
   sliceStore.list(slice);
 
-  return useSyncExternalStore(
+  const state = useSyncExternalStore(
     useCallback(listener => sliceStore.subscribe(slice, key, listener), [key, slice, sliceStore]),
     useCallback(() => sliceStore.get(slice, key, initialStateRef.current), [initialStateRef, key, slice, sliceStore])
   );
+
+  return useMemo(() => Object.freeze([state] as const), [state]);
 }

@@ -11,7 +11,7 @@ export default function useSendBoxAttachments(): readonly [
   //       When we move out of Redux, we should change it.
   (attachments: readonly SendBoxAttachment[]) => void
 ] {
-  const sendBoxAttachments = useSliceState(sendBoxAttachmentsSlice);
+  const [sendBoxAttachments] = useSliceState(sendBoxAttachmentsSlice);
   const { setSendBoxAttachments } = useWebChatAPIContext();
 
   return useMemo(

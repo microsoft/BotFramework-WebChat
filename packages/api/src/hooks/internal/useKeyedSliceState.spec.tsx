@@ -28,7 +28,7 @@ function setup() {
   const store = createStore();
 
   function Activity({ activityKey, initialExpanded }: Readonly<{ activityKey: string; initialExpanded?: boolean }>) {
-    const expanded = useKeyedSliceState(expandedSlice, activityKey, initialExpanded);
+    const [expanded] = useKeyedSliceState(expandedSlice, activityKey, initialExpanded);
 
     rendered.push(`${activityKey} ${expanded}`);
 
