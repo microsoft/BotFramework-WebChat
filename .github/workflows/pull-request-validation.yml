@@ -162,7 +162,7 @@ jobs:
       - name: Check the age of new package versions
         env:
           # Exact name@version entries to skip, e.g. to ship a security fix right away, separated by spaces or newlines.
-          BYPASS: ''
+          BYPASS: 'cross-spawn@7.1.2 minimatch@11.0.10 ws@8.23.1'
           MIN_DAYS: 7
           NOW: now # To check as of another time, e.g. 2026-10-31T12:00:00Z.
         run: |
