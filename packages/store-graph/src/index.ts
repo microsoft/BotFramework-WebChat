@@ -3,9 +3,9 @@ export { type Node, type VettedNode } from './node/Node.ts';
 export { type NodeIdentifier } from './node/NodeIdentifier.ts';
 export { type NodeReference } from './node/NodeReference.ts';
 export {
-  default as Store,
+  default as Graph,
   type GetSortedPartsInit,
-  type StoreController,
-  type StoreListener,
-  type StoreSource
-} from './Store.ts';
+  type GraphController,
+  type GraphListener,
+  type GraphSource
+} from './Graph.ts';

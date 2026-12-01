@@ -1,6 +1,6 @@
 # Data structure
 
-This folder holds data structure to use in store, primarily opinionated immutable object pattern. The pattern is optimized for read performance.
+This folder holds data structure to use in graph, primarily opinionated immutable object pattern. The pattern is optimized for read performance.
 
 ## Design
 

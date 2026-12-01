@@ -31,7 +31,7 @@ The new design is distributed, transactional (consistent without locking), and h
 - Every node can has multiple `@types` for extensibility reason
 - Able to iterate a sorted list of children based on `dateCreated`, can extend upto 3 hardcoded properties
 
-The store is a standard, plain and opinionated JSON-LD graph implementation. The only custom parts are:
+The graph is a standard, plain and opinionated JSON-LD graph implementation. The only custom parts are:
 
 - Consistency: a simple and friendly way to auto-inverse `hasPart`/`isPartOf`
 - High performance: able to iterate children sorted by `dateCreated`
@@ -104,7 +104,7 @@ We intended to keep custom parts minimal to reduce code complexity and learning 
          - First read in a transaction: the node in the graph, it is frozen
          - Subsequent reads: a new plain copy with changes made in the transaction, it is writable only inside the updater and is frozen after the updater returns or throws
          - Unchanged `hasPart`/`isPartOf` passed back from the updater are not validated nor diffed again, `O(1)` regardless of membership size
-         - Nodes are plain objects, the store may attach hidden state invisible to userland, however, copies (e.g. `JSON.parse(JSON.stringify(node))`) is always accepted and hidden state is rebuilt
+         - Nodes are plain objects, the graph may attach hidden state invisible to userland, however, copies (e.g. `JSON.parse(JSON.stringify(node))`) is always accepted and hidden state is rebuilt
       - Node edges must be by-reference
       - Nodes are auto-converted to immutable by deep freezing
          - Array and objects are cloned before frozen, inputs are never modified
@@ -122,7 +122,7 @@ We intended to keep custom parts minimal to reduce code complexity and learning 
    - Read is always clean and consistent
    - `getSnapshot()` returns a hashmap of nodes keyed by `@id`, there is no contract on its iteration order
       - Iteration order is unspecified and may change between versions (e.g. a deleted node upserted again may not be the last), callers must not depend on it
-      - Story: the graph is a set of nodes, not a list, the only order offered by the store is sorted children via `getSortedParts()`
+      - Story: the graph is a set of nodes, not a list, the only order offered by the graph is sorted children via `getSortedParts()`
    - Query a single node by ID
    - Query a single node by either `@id` or one of its alternate identifiers via `queryByIdentifier()`, `O(1)`
    - Listeners are notified with `@id` of affected nodes (including deleted nodes), plus their alternate identifiers before and after the change

@@ -92,7 +92,7 @@ let commitChanges: <K, V>(
  *   is deleted earlier, only when preserving order), or when there are more tombstones than live entries (amortized to
  *   O(1) per deletion)
  *
- * Why undo log: a read-only version must never change after it is handed out, e.g. `Store.getSnapshot()` returns it
+ * Why undo log: a read-only version must never change after it is handed out, e.g. `Graph.getSnapshot()` returns it
  * directly, and callers (such as `useSyncExternalStore()` or diffing previous/next snapshots) could still read it after
  * the next commit. When committing, the older version must keep its content, the options are:
  *

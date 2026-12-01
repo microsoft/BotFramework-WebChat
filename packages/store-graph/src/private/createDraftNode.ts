@@ -6,7 +6,7 @@ import deepFreeze from './deepFreeze.ts';
 import type { DraftNode } from './DraftNode.ts';
 import isDangerousKey from './isDangerousKey.ts';
 
-// Passed to validation in place of a `FrozenNodeSet`, it is always created by the store from validated IDs.
+// Passed to validation in place of a `FrozenNodeSet`, it is always created by the graph from validated IDs.
 const EMPTY_SET: ReadonlySet<never> = Object.freeze(new Set<never>());
 
 /**
@@ -88,7 +88,7 @@ function toFrozenNodeSet(originalValue: unknown, value: ReadonlySet<NodeReferenc
  *   class instances throw, except inside `@value` of JSON literal
  * - Arrays of property values must be plain arrays (prototype is `Array.prototype`) without `toJSON()`, otherwise, throw
  * - The node is validated against the node schema
- *   - `hasPart` and `isPartOf` which are `FrozenNodeSet` (i.e. created by the store) are not validated again, so passing
+ *   - `hasPart` and `isPartOf` which are `FrozenNodeSet` (i.e. created by the graph) are not validated again, so passing
  *     unchanged parts back is O(1) regardless of the number of parts
  * - The node is a plain object, dangerous keys (e.g. `__proto__`) are skipped, see `isDangerousKey()`
  * - Property values are deeply frozen, values which are already deeply immutable are reused as-is, see `deepFreeze()`

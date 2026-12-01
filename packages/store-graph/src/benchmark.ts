@@ -3,7 +3,7 @@
 /* eslint-disable no-restricted-globals */
 
 /**
- * Benchmarks the store and prints average per node as a Markdown table, one row per benchmark, one column per number
+ * Benchmarks the graph and prints average per node as a Markdown table, one row per benchmark, one column per number
  * of nodes.
  *
  * Run by `npm run benchmark`. Numbers should stay flat (or grow slowly) across a row as the number of nodes grows, linear
@@ -37,7 +37,7 @@
  * Benchmarks measured per operation (`µs/op`) run `NUM_OPERATIONS` operations, they should stay flat across a row.
  */
 import type { VettedNode } from './node/Node.ts';
-import Store, { type StoreController } from './Store.ts';
+import Graph, { type GraphController } from './Graph.ts';
 
 const NUM_NODES = Object.freeze([1_000, 10_000, 50_000, 100_000]);
 const NUM_OPERATIONS = 100;
@@ -65,10 +65,10 @@ function gc(): void {
   typeof globalThis.gc === 'function' && globalThis.gc();
 }
 
-function createStore(): { readonly controller: StoreController; readonly store: Store } {
-  let controller: StoreController | undefined;
+function createGraph(): { readonly controller: GraphController; readonly graph: Graph } {
+  let controller: GraphController | undefined;
 
-  const store = new Store({
+  const graph = new Graph({
     start(nextController) {
       controller = nextController;
     }
@@ -82,7 +82,7 @@ function createStore(): { readonly controller: StoreController; readonly store: 
     transaction.upsert('_:c-1', () => ({ '@id': '_:c-1', '@type': new Set(['Conversation']) }))
   );
 
-  return Object.freeze({ controller, store });
+  return Object.freeze({ controller, graph });
 }
 
 /** Returns indices in order, or shuffled by Fisher-Yates. */
@@ -101,16 +101,16 @@ function createIndices(numNodes: number, order: Order): number[] {
 }
 
 /**
- * Upserts children into a store.
+ * Upserts children into a graph.
  *
- * @returns The store and time spent in milliseconds.
+ * @returns The graph and time spent in milliseconds.
  */
 function upsertChildren(
   numNodes: number,
   order: Order,
   withIdentifier: boolean = false
-): { readonly controller: StoreController; readonly duration: number; readonly store: Store } {
-  const { controller, store } = createStore();
+): { readonly controller: GraphController; readonly duration: number; readonly graph: Graph } {
+  const { controller, graph } = createGraph();
   const indices = createIndices(numNodes, order);
   const start = performance.now();
 
@@ -128,7 +128,7 @@ function upsertChildren(
     );
   }
 
-  return Object.freeze({ controller, duration: performance.now() - start, store });
+  return Object.freeze({ controller, duration: performance.now() - start, graph });
 }
 
 function createMessage(index: number, isPartOf?: VettedNode['isPartOf']) {
@@ -144,7 +144,7 @@ function createMessage(index: number, isPartOf?: VettedNode['isPartOf']) {
 
 /** Upserts children without parent, then measures upserting the parent with `hasPart` of all children. */
 function adopt(numNodes: number): number {
-  const { controller } = createStore();
+  const { controller } = createGraph();
   const ids = Array.from({ length: numNodes }, (_, index) => `_:m-${index}` as const);
 
   controller.edit(transaction => ids.forEach((id, index) => transaction.upsert(id, () => createMessage(index))));
@@ -163,7 +163,7 @@ function adopt(numNodes: number): number {
 
 /** Measures upserting a parent with `hasPart` of children not in the graph yet, then the children. */
 function pending(numNodes: number): number {
-  const { controller } = createStore();
+  const { controller } = createGraph();
   const ids = Array.from({ length: numNodes }, (_, index) => `_:m-${index}` as const);
   const start = performance.now();
 
@@ -210,11 +210,11 @@ function changeIdentifier(numNodes: number): number {
 
 /** Appends children with alternate identifier, then measures querying every child by its alternate identifier. */
 function queryByIdentifier(numNodes: number): number {
-  const { store } = upsertChildren(numNodes, 'append', true);
+  const { graph } = upsertChildren(numNodes, 'append', true);
   const start = performance.now();
 
   for (let index = 0; index < numNodes; index++) {
-    if (store.queryByIdentifier(`_:client-${index}`)?.['@id'] !== `_:m-${index}`) {
+    if (graph.queryByIdentifier(`_:client-${index}`)?.['@id'] !== `_:m-${index}`) {
       throw new Error(`ASSERTION: Should find "_:m-${index}" by "_:client-${index}"`);
     }
   }
@@ -300,7 +300,7 @@ function repeatUpsert(numNodes: number): number {
 
 /** Upserts children without parent, then measures adopting them and updating the parent again in one transaction. */
 function adoptThenReread(numNodes: number): number {
-  const { controller } = createStore();
+  const { controller } = createGraph();
   const ids = Array.from({ length: numNodes }, (_, index) => `_:m-${index}` as const);
 
   controller.edit(transaction => ids.forEach((id, index) => transaction.upsert(id, () => createMessage(index))));
@@ -335,11 +335,11 @@ function mirrorChurn(numNodes: number): number {
   return performance.now() - start;
 }
 
-function iterate(store: Store, numNodes: number): number {
+function iterate(graph: Graph, numNodes: number): number {
   const start = performance.now();
   let numIterated = 0;
 
-  for (const _ of store.getSortedParts('_:c-1', { by: 'dateCreated' })) {
+  for (const _ of graph.getSortedParts('_:c-1', { by: 'dateCreated' })) {
     numIterated++;
   }
 
@@ -358,14 +358,14 @@ function measureMemory(numNodes: number): number | undefined {
   gc();
 
   const before = process.memoryUsage().heapUsed;
-  const { store } = upsertChildren(numNodes, 'append');
+  const { graph } = upsertChildren(numNodes, 'append');
 
   gc();
 
   const after = process.memoryUsage().heapUsed;
 
-  // Keeps the store alive until measured.
-  store.getSnapshot();
+  // Keeps the graph alive until measured.
+  graph.getSnapshot();
 
   return after - before;
 }
@@ -440,7 +440,7 @@ const BENCHMARKS: readonly Benchmark[] = Object.freeze([
   {
     fractionDigits: 3,
     name: 'Iterate',
-    run: (numNodes: number) => iterate(upsertChildren(numNodes, 'append').store, numNodes),
+    run: (numNodes: number) => iterate(upsertChildren(numNodes, 'append').graph, numNodes),
     scale: 1_000,
     unit: 'µs/node'
   },

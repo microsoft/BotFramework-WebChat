@@ -198,7 +198,7 @@ function deepFreezeWithMemo(originalValue: unknown, value: unknown, memo: Memo):
  * readonly `Set`.
  *
  * If the original value (before validation) is already deeply immutable and the same as the validated value, it is
- * returned as-is without copying, e.g. unchanged properties of a node from the store. Otherwise, it is copied, and
+ * returned as-is without copying, e.g. unchanged properties of a node from the graph. Otherwise, it is copied, and
  * immutable parts of it are reused.
  *
  * Recursive references point to the frozen version of the referenced ancestor. A recursive value is always copied, and

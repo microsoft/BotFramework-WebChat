@@ -32,15 +32,15 @@ import { updateIdentifierIndex } from './private/identifierIndex.ts';
 import { insertSortedChild, removeSortedChild } from './private/sortedChildIds.ts';
 import type { VersionedStorageInit } from './structure/VersionedStorage.ts';
 
-type StoreListener = (affectedNodeIds: ReadonlySet<NodeIdentifier>) => void;
+type GraphListener = (affectedNodeIds: ReadonlySet<NodeIdentifier>) => void;
 
-interface StoreSource {
-  start(controller: StoreController): void;
+interface GraphSource {
+  start(controller: GraphController): void;
 }
 
-interface StoreController {
+interface GraphController {
   /**
-   * Edits the store in a transaction. All changes are committed at once after the transactor returns, or discarded if
+   * Edits the graph in a transaction. All changes are committed at once after the transactor returns, or discarded if
    * the transactor throws.
    *
    * `edit()` cannot be called inside another `edit()`, i.e. inside the transactor or the updater. Listeners are called
@@ -50,10 +50,10 @@ interface StoreController {
    * discarded. The synchronous part of the Promise could succeed while the asynchronous part would fail, the caller
    * will not be very aware of what's going on.
    */
-  edit(transactor: (transaction: StoreTransaction) => void): void;
+  edit(transactor: (transaction: GraphTransaction) => void): void;
 }
 
-interface StoreTransaction {
+interface GraphTransaction {
   /**
    * Deletes a node and removes all references pointing to the deleted node from other nodes.
    *
@@ -80,7 +80,7 @@ interface StoreTransaction {
    * Other than named properties (e.g. `@id`, `@type`), all property values must be an array, e.g. `text: ['Hello']`.
    *
    * The updater must be a pure function of the node it receives. Transaction methods (i.e. `upsert()` and `delete()`)
-   * cannot be called inside the updater, they will throw without making any changes. Reading the store (e.g.
+   * cannot be called inside the updater, they will throw without making any changes. Reading the graph (e.g.
    * `getSnapshot()`) inside the updater is allowed.
    */
   upsert<T>(id: NodeIdentifier, updater: (node: VettedNode | undefined) => Node<T>): void;
@@ -259,11 +259,11 @@ function updateSortedChildIds(
   );
 }
 
-class Store {
-  constructor(source: StoreSource) {
+class Graph {
+  constructor(source: GraphSource) {
     let editing = false;
 
-    const controller: StoreController = {
+    const controller: GraphController = {
       edit: transactor => {
         if (typeof transactor !== 'function') {
           throw new TypeError('transactor must be a function');
@@ -299,11 +299,11 @@ class Store {
   #forwardReferenceIds: ReferenceIds = new FrozenMap([], UNORDERED);
   /** Key is an alternate identifier (in `identifier` property), value is `@id` of the node which has it. */
   #identifierIndex: FrozenMap<NodeIdentifier, NodeIdentifier> = new FrozenMap([], UNORDERED);
-  #listeners: Set<StoreListener> = new Set<StoreListener>();
+  #listeners: Set<GraphListener> = new Set<GraphListener>();
   #state: FrozenMap<string, FrozenNode> = new FrozenMap([], UNORDERED);
 
   /**
-   * Runs the transactor and commits changes to the store.
+   * Runs the transactor and commits changes to the graph.
    *
    * Multiple nodes can be added at once and they could cross reference each other. All nodes are added at once, part
    * relationships are mirrored, then the graph integrity is verified.
@@ -311,7 +311,7 @@ class Store {
    * @returns IDs of nodes which are added, updated, or deleted, plus their alternate identifiers before and after the
    *          change, or `undefined` if nothing is changed.
    */
-  #commit(transactor: (transaction: StoreTransaction) => void): ReadonlySet<NodeIdentifier> | undefined {
+  #commit(transactor: (transaction: GraphTransaction) => void): ReadonlySet<NodeIdentifier> | undefined {
     const affectedNodeIds = new Set<NodeIdentifier>();
     let ended = false;
 
@@ -751,7 +751,7 @@ class Store {
    * nodes which are added, updated, or deleted, plus their alternate identifiers (`identifier` property) before and
    * after the change.
    */
-  subscribe(listener: StoreListener): () => void {
+  subscribe(listener: GraphListener): () => void {
     if (typeof listener !== 'function') {
       throw new TypeError('listener must be a function');
     }
@@ -764,5 +764,5 @@ class Store {
   }
 }
 
-export default Store;
-export type { GetSortedPartsInit, StoreListener, StoreSource, StoreController, StoreTransaction };
+export default Graph;
+export type { GetSortedPartsInit, GraphListener, GraphSource, GraphController, GraphTransaction };

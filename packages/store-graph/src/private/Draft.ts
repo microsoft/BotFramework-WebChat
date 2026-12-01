@@ -66,7 +66,7 @@ function buildNode(
 }
 
 /**
- * A node being modified in a transaction, i.e. changes made by the store on top of a node (e.g. mirroring `isPartOf`,
+ * A node being modified in a transaction, i.e. changes made by the graph on top of a node (e.g. mirroring `isPartOf`,
  * removing references to a deleted node).
  *
  * - `hasPart` and `isPartOf` of the node are ignored, `hasPart` is generated from the child IDs passed in, and
