@@ -3,13 +3,13 @@ import assert from 'node:assert';
 import * as NodeTest from 'node:test';
 import type { NodeReference } from '../../index.ts';
 import buildPermutatedFunction from '../buildPermutatedFunction.ts';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   '"isPartOf" has conflicting auto-fix as the node is being updated',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when.oneOf(
         buildPermutatedFunction(
           [

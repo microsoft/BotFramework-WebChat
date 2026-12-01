@@ -1,13 +1,13 @@
 import { scenario } from '@testduet/given-when-then';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   'Inserted nodes are sorted by "dateCreated" property',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .and('a node is inserted and updated with new "identifier"', precondition => {
         precondition.controller.edit(transaction => {
           transaction.upsert('_:m-00001', () => ({
@@ -27,9 +27,9 @@ scenario(
 
         return precondition;
       })
-      .when('query the children nodes by both "@id" and "identifier"', ({ store }) => ({
-        byAtId: store.queryByIdentifier('_:m-00001'),
-        byIdentifier: store.queryByIdentifier('urn:com:example:message:2')
+      .when('query the children nodes by both "@id" and "identifier"', ({ graph }) => ({
+        byAtId: graph.queryByIdentifier('_:m-00001'),
+        byIdentifier: graph.queryByIdentifier('urn:com:example:message:2')
       }))
       .then('should query by "@id"', (_, outcome) => {
         assert(outcome.byAtId);
@@ -37,8 +37,8 @@ scenario(
       .and('should query by new "identifier"', (_, outcome) => {
         assert(outcome.byIdentifier);
       })
-      .and('should not queryable by old "identifier"', ({ store }) => {
-        assert(!store.queryByIdentifier('urn:com:example:message:1'));
+      .and('should not queryable by old "identifier"', ({ graph }) => {
+        assert(!graph.queryByIdentifier('urn:com:example:message:1'));
       })
       .and('should be same instance', (_, outcome) => {
         assert.equal(outcome.byAtId, outcome.byIdentifier);
@@ -67,8 +67,8 @@ scenario(
           transaction.upsert('_:m-00001', node => ({ ...node!, identifier: new Set(['urn:com:example:message:3']) }));
         });
       })
-      .then('should be queryable by latest "identifier" value', ({ store }) => {
-        assert(store.queryByIdentifier('urn:com:example:message:3'));
+      .then('should be queryable by latest "identifier" value', ({ graph }) => {
+        assert(graph.queryByIdentifier('urn:com:example:message:3'));
       })
       .and('should notify listener with both ID', ({ onUpdate }) => {
         // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain

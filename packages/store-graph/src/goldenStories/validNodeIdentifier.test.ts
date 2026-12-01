@@ -2,13 +2,13 @@ import { scenario } from '@testduet/given-when-then';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
 import { type BlankNodeIdentifier, type NodeIdentifier } from '../index.ts';
-import createStoreAndController from './createStoreAndController.ts';
+import createGraphAndController from './createGraphAndController.ts';
 
 scenario(
   'Child node is automatically referenced by parent node',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when('3 nodes with 3 different supported type of node identifier', ({ controller }) => {
         controller.edit(transaction => {
           transaction.upsert('_:node-identifier', () => ({
@@ -27,14 +27,14 @@ scenario(
           }));
         });
       })
-      .then('should query node with blank node identifier', ({ store }) => {
-        assert(store.queryByIdentifier('_:node-identifier'));
+      .then('should query node with blank node identifier', ({ graph }) => {
+        assert(graph.queryByIdentifier('_:node-identifier'));
       })
-      .and('should query node with URN node identifier', ({ store }) => {
-        assert(store.queryByIdentifier('urn:node-identifier'));
+      .and('should query node with URN node identifier', ({ graph }) => {
+        assert(graph.queryByIdentifier('urn:node-identifier'));
       })
-      .and('should query node with https:// node identifier', ({ store }) => {
-        assert(store.queryByIdentifier('https://node-identifier'));
+      .and('should query node with https:// node identifier', ({ graph }) => {
+        assert(graph.queryByIdentifier('https://node-identifier'));
       });
   },
   NodeTest

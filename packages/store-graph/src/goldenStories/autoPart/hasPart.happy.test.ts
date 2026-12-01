@@ -4,13 +4,13 @@ import assert from 'node:assert';
 import * as NodeTest from 'node:test';
 import { type BlankNodeIdentifier, type NodeReference } from '../../index.ts';
 import buildPermutatedFunction from '../buildPermutatedFunction.ts';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   '"hasPart" is auto-fixed without conflict',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when.oneOf(
         buildPermutatedFunction(
           [
@@ -44,8 +44,8 @@ scenario(
           }
         )
       )
-      .then('the parent node should have `hasPart`', ({ store }) => {
-        const parent = store.queryByIdentifier('_:conversation')!;
+      .then('the parent node should have `hasPart`', ({ graph }) => {
+        const parent = graph.queryByIdentifier('_:conversation')!;
 
         expect(parent).toStrictEqual({
           '@id': '_:conversation',

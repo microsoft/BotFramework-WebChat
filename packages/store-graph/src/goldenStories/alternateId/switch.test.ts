@@ -2,13 +2,13 @@ import { scenario } from '@testduet/given-when-then';
 import { expect } from 'expect';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   'Switching "identifier" property value between 2 nodes',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .and('two nodes are inserted', precondition => {
         precondition.controller.edit(transaction => {
           transaction.upsert('_:m-00001', () => ({
@@ -32,8 +32,8 @@ scenario(
           transaction.upsert('_:m-00002', node => ({ ...node!, identifier: new Set(['urn:com:example:message:1']) }));
         });
       })
-      .then('first node should have correct "identifier" value', ({ store }) => {
-        const firstNode = store.queryByIdentifier('_:m-00001')!;
+      .then('first node should have correct "identifier" value', ({ graph }) => {
+        const firstNode = graph.queryByIdentifier('_:m-00001')!;
 
         assert(firstNode);
         expect(firstNode).toStrictEqual({
@@ -44,8 +44,8 @@ scenario(
         assert.deepStrictEqual(Array.from(firstNode['@type']), ['Message']);
         assert.deepStrictEqual(Array.from(firstNode.identifier!), ['urn:com:example:message:2']);
       })
-      .and('second node should have correct "identifier" value', ({ store }) => {
-        const secondNode = store.queryByIdentifier('_:m-00002')!;
+      .and('second node should have correct "identifier" value', ({ graph }) => {
+        const secondNode = graph.queryByIdentifier('_:m-00002')!;
 
         assert(secondNode);
         expect(secondNode).toStrictEqual({

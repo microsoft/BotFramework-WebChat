@@ -2,13 +2,13 @@ import { scenario } from '@testduet/given-when-then';
 import { expect } from 'expect';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from './createStoreAndController.ts';
+import createGraphAndController from './createGraphAndController.ts';
 
 scenario(
   'Update a node will replace its content',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when('a node is inserted', ({ controller }) => {
         controller.edit(transaction => {
           transaction.upsert('_:m-00001', () => ({
@@ -18,8 +18,8 @@ scenario(
           }));
         });
       })
-      .then('should be able to query the inserted node', ({ store }) => {
-        const node = store.queryByIdentifier('_:m-00001');
+      .then('should be able to query the inserted node', ({ graph }) => {
+        const node = graph.queryByIdentifier('_:m-00001');
 
         expect(node).toStrictEqual({
           '@id': '_:m-00001',
@@ -54,8 +54,8 @@ scenario(
           });
         });
       })
-      .then('should have replaced the node', ({ store }) => {
-        const node = store.queryByIdentifier('_:m-00001')!;
+      .then('should have replaced the node', ({ graph }) => {
+        const node = graph.queryByIdentifier('_:m-00001')!;
 
         expect(node).toStrictEqual({
           '@id': '_:m-00001',
@@ -65,8 +65,8 @@ scenario(
         // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
         assert.deepStrictEqual(Array.from(node?.['@type']!), ['CreativeWork']);
       })
-      .and('must not keep previous properties', ({ store }) => {
-        assert(!('text' in store.queryByIdentifier('_:m-00001')!));
+      .and('must not keep previous properties', ({ graph }) => {
+        assert(!('text' in graph.queryByIdentifier('_:m-00001')!));
       })
       .and('should have called the listener', ({ onUpdate }) => {
         assert.equal(onUpdate.mock.callCount(), 1);

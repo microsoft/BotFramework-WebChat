@@ -4,13 +4,13 @@ import assert from 'node:assert';
 import * as NodeTest from 'node:test';
 import { type BlankNodeIdentifier, type NodeReference } from '../../index.ts';
 import buildPermutatedFunction from '../buildPermutatedFunction.ts';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   '"isPartOf" is auto-fixed without conflict',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when.oneOf(
         buildPermutatedFunction(
           [
@@ -44,8 +44,8 @@ scenario(
           }
         )
       )
-      .then('the first child node should have `isPartOf`', ({ store }) => {
-        const firstChild = store.queryByIdentifier('_:m-00001')!;
+      .then('the first child node should have `isPartOf`', ({ graph }) => {
+        const firstChild = graph.queryByIdentifier('_:m-00001')!;
 
         expect(firstChild).toStrictEqual({
           '@id': '_:m-00001',
@@ -57,8 +57,8 @@ scenario(
           { '@id': '_:conversation' satisfies BlankNodeIdentifier } satisfies NodeReference
         ]);
       })
-      .and('the second child node should have `isPartOf`', ({ store }) => {
-        const secondChild = store.queryByIdentifier('_:m-00002')!;
+      .and('the second child node should have `isPartOf`', ({ graph }) => {
+        const secondChild = graph.queryByIdentifier('_:m-00002')!;
 
         expect(secondChild).toStrictEqual({
           '@id': '_:m-00002',

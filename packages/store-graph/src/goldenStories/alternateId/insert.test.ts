@@ -1,13 +1,13 @@
 import { scenario } from '@testduet/given-when-then';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   'Inserted nodes are sorted by "dateCreated" property',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .and('a node is inserted', precondition => {
         precondition.controller.edit(transaction => {
           transaction.upsert('_:m-00001', () => ({
@@ -19,9 +19,9 @@ scenario(
 
         return precondition;
       })
-      .when('query the children nodes by both "@id" and "identifier"', ({ store }) => ({
-        byAtId: store.queryByIdentifier('_:m-00001'),
-        byIdentifier: store.queryByIdentifier('urn:com:example:message:1')
+      .when('query the children nodes by both "@id" and "identifier"', ({ graph }) => ({
+        byAtId: graph.queryByIdentifier('_:m-00001'),
+        byIdentifier: graph.queryByIdentifier('urn:com:example:message:1')
       }))
       .then('should query by "@id"', (_, outcome) => {
         assert(outcome.byAtId);

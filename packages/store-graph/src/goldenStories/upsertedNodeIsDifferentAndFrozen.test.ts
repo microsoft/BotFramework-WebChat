@@ -4,13 +4,13 @@ import assert from 'node:assert';
 import * as NodeTest from 'node:test';
 import type { Node } from '../index.ts';
 import type { NodeIdentifier } from '../node/NodeIdentifier.ts';
-import createStoreAndController from './createStoreAndController.ts';
+import createGraphAndController from './createGraphAndController.ts';
 
 scenario(
   'Upserted node is different and frozen',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when('a node is upserted', ({ controller }) => {
         const upserted: Node<{ text: string[] }> = {
           '@id': '_:n-1' satisfies NodeIdentifier,
@@ -24,15 +24,15 @@ scenario(
 
         return { upserted };
       })
-      .then('should able to query the upserted node', ({ store }) => {
-        assert(store.queryByIdentifier('_:n-1'));
+      .then('should able to query the upserted node', ({ graph }) => {
+        assert(graph.queryByIdentifier('_:n-1'));
       })
       .and('should have called the listener', ({ onUpdate }) => {
         assert.equal(onUpdate.mock.callCount(), 1);
       })
-      .when('the node is queried', ({ store }, outcome) => ({
+      .when('the node is queried', ({ graph }, outcome) => ({
         ...outcome,
-        queried: store.queryByIdentifier('_:n-1')!
+        queried: graph.queryByIdentifier('_:n-1')!
       }))
       .then('should have all properties', (_, { queried }) => {
         expect(queried).toStrictEqual({

@@ -2,13 +2,13 @@ import { scenario } from '@testduet/given-when-then';
 import { expect } from 'expect';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from './createStoreAndController.ts';
+import createGraphAndController from './createGraphAndController.ts';
 
 scenario(
   'Deleting a node',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .and('a parent node and a child node', precondition => {
         precondition.controller.edit(transaction => {
           transaction.upsert('_:conversation', () => ({
@@ -39,8 +39,8 @@ scenario(
           }));
         });
       })
-      .then('should have the new child node', ({ store }) => {
-        const child = store.queryByIdentifier('_:m-00001');
+      .then('should have the new child node', ({ graph }) => {
+        const child = graph.queryByIdentifier('_:m-00001');
 
         expect(child).toStrictEqual({
           '@id': '_:m-00001',
@@ -51,9 +51,9 @@ scenario(
         // eslint-disable-next-line @typescript-eslint/no-non-null-asserted-optional-chain
         assert.deepStrictEqual(Array.from(child?.['@type']!), ['CreativeWork']);
       })
-      .and('should be disconnected from parent', ({ store }) => {
+      .and('should be disconnected from parent', ({ graph }) => {
         // The newly added node does not have "isPartOf" property.
-        const parent = store.queryByIdentifier('_:conversation');
+        const parent = graph.queryByIdentifier('_:conversation');
 
         expect(parent).toStrictEqual({
           '@id': '_:conversation',

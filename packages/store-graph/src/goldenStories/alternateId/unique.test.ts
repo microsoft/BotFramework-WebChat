@@ -1,13 +1,13 @@
 import { scenario } from '@testduet/given-when-then';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   '"identifier" value should be unique across nodes',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .and('a node is inserted', precondition => {
         precondition.controller.edit(transaction => {
           transaction.upsert('_:m-00001', () => ({

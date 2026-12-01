@@ -1,13 +1,13 @@
 import { scenario } from '@testduet/given-when-then';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from './createStoreAndController.ts';
+import createGraphAndController from './createGraphAndController.ts';
 
 scenario(
   'Throw when some custom properties are not array',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when('a node with property value of non-array is upserted', ({ controller }) => {
         try {
           controller.edit(transaction => {

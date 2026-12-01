@@ -3,13 +3,13 @@ import { expect } from 'expect';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
 import { type BlankNodeIdentifier, type NodeReference } from '../../index.ts';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   'Both "hasPart" and "isPartOf" does not need to be fixed on insert',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when('both parent and children are inserted', ({ controller }) => {
         controller.edit(transaction => {
           transaction.upsert('_:m-00001', () => ({
@@ -34,8 +34,8 @@ scenario(
           }));
         });
       })
-      .then('the parent node should have `hasPart`', ({ store }) => {
-        const parent = store.queryByIdentifier('_:conversation')!;
+      .then('the parent node should have `hasPart`', ({ graph }) => {
+        const parent = graph.queryByIdentifier('_:conversation')!;
 
         expect(parent).toStrictEqual({
           '@id': '_:conversation',
@@ -48,8 +48,8 @@ scenario(
           { '@id': '_:m-00002' satisfies BlankNodeIdentifier } satisfies NodeReference
         ]);
       })
-      .and('the first child node should have `isPartOf`', ({ store }) => {
-        const firstChild = store.queryByIdentifier('_:m-00001')!;
+      .and('the first child node should have `isPartOf`', ({ graph }) => {
+        const firstChild = graph.queryByIdentifier('_:m-00001')!;
 
         expect(firstChild).toStrictEqual({
           '@id': '_:m-00001',
@@ -61,8 +61,8 @@ scenario(
           { '@id': '_:conversation' satisfies BlankNodeIdentifier } satisfies NodeReference
         ]);
       })
-      .and('the second child node should have `isPartOf`', ({ store }) => {
-        const secondChild = store.queryByIdentifier('_:m-00002')!;
+      .and('the second child node should have `isPartOf`', ({ graph }) => {
+        const secondChild = graph.queryByIdentifier('_:m-00002')!;
 
         expect(secondChild).toStrictEqual({
           '@id': '_:m-00002',

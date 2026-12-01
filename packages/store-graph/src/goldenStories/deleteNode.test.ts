@@ -1,13 +1,13 @@
 import { scenario } from '@testduet/given-when-then';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from './createStoreAndController.ts';
+import createGraphAndController from './createGraphAndController.ts';
 
 scenario(
   'Deleting a node',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .and('a node', precondition => {
         precondition.controller.edit(transaction => {
           transaction.upsert('_:m-00001', () => ({
@@ -23,8 +23,8 @@ scenario(
           transaction.delete('_:m-00001');
         });
       })
-      .then('should have no nodes', ({ store }) => {
-        assert.deepStrictEqual(Array.from(store.getSnapshot()), []);
+      .then('should have no nodes', ({ graph }) => {
+        assert.deepStrictEqual(Array.from(graph.getSnapshot()), []);
       })
       .and('should call listener twice (insert and delete)', ({ onUpdate }) => {
         assert.equal(onUpdate.mock.callCount(), 2);

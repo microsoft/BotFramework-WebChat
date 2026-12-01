@@ -2,13 +2,13 @@ import { scenario } from '@testduet/given-when-then';
 import { expect } from 'expect';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   'Failing upsert should not be committed',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .when('a node is upserted properly in a single transaction', ({ controller }) => {
         controller.edit(transaction => {
           transaction.upsert('_:n-00001', () => ({
@@ -18,8 +18,8 @@ scenario(
           }));
         });
       })
-      .then('should be in the system', ({ store }) => {
-        assert(store.queryByIdentifier('_:n-00001'));
+      .then('should be in the system', ({ graph }) => {
+        assert(graph.queryByIdentifier('_:n-00001'));
       })
       .when('the node is upserted with invalid content', ({ controller }) => {
         try {
@@ -50,8 +50,8 @@ scenario(
         assert(error instanceof Error);
         assert((error['message'] as string).includes('must be array of'));
       })
-      .and('should keep the original node', ({ store }) => {
-        const node = store.queryByIdentifier('_:n-00001')!;
+      .and('should keep the original node', ({ graph }) => {
+        const node = graph.queryByIdentifier('_:n-00001')!;
 
         expect(node).toStrictEqual({
           '@id': '_:n-00001',
@@ -61,8 +61,8 @@ scenario(
 
         assert.deepStrictEqual(Array.from(node['@type']), ['Message']);
       })
-      .and('should not keep other node in the same transaction', ({ store }) => {
-        assert(!store.queryByIdentifier('_:n-00002'));
+      .and('should not keep other node in the same transaction', ({ graph }) => {
+        assert(!graph.queryByIdentifier('_:n-00002'));
       });
   },
   NodeTest

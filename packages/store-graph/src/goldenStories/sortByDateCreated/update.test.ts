@@ -1,13 +1,13 @@
 import { scenario } from '@testduet/given-when-then';
 import assert from 'node:assert';
 import * as NodeTest from 'node:test';
-import createStoreAndController from '../createStoreAndController.ts';
+import createGraphAndController from '../createGraphAndController.ts';
 
 scenario(
   'Updated nodes are sorted by "dateCreated" property',
   bdd => {
     bdd
-      .given('a store and a controller', () => createStoreAndController())
+      .given('a graph and a controller', () => createGraphAndController())
       .and('two children nodes are upserted under the same parent', precondition => {
         precondition.controller.edit(transaction => {
           transaction.upsert('_:conversation', () => ({
@@ -43,17 +43,17 @@ scenario(
 
         return precondition;
       })
-      .when('query the children nodes with sort', ({ store }) =>
-        Array.from(store.getSortedParts('_:conversation', { by: 'dateCreated' }))
+      .when('query the children nodes with sort', ({ graph }) =>
+        Array.from(graph.getSortedParts('_:conversation', { by: 'dateCreated' }))
       )
-      .then('should be in correct order', ({ store }, sorted) => {
+      .then('should be in correct order', ({ graph }, sorted) => {
         assert.equal(sorted[0]?.['@id'], '_:m-00002');
         assert.equal(sorted[1]?.['@id'], '_:m-00001');
 
-        assert.deepStrictEqual(sorted, [store.queryByIdentifier('_:m-00002'), store.queryByIdentifier('_:m-00001')]);
+        assert.deepStrictEqual(sorted, [graph.queryByIdentifier('_:m-00002'), graph.queryByIdentifier('_:m-00001')]);
       })
-      .and('should not affect the order in "hasPart" property', ({ store }) => {
-        assert.deepStrictEqual(Array.from(store.queryByIdentifier('_:conversation')!.hasPart!), [
+      .and('should not affect the order in "hasPart" property', ({ graph }) => {
+        assert.deepStrictEqual(Array.from(graph.queryByIdentifier('_:conversation')!.hasPart!), [
           { '@id': '_:m-00001' },
           { '@id': '_:m-00002' }
         ]);
