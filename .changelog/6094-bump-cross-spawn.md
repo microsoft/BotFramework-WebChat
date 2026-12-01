@@ -2,7 +2,7 @@
 
 - Bumped dependencies, by [@compulim](https://github.com/compulim) in PR [#6094](https://github.com/microsoft/BotFramework-WebChat/pull/6094)
    - Development dependencies
-      - [`axios@1.12.1`](https://npmjs.com/package/axios/v/1.12.1)
+      - [`axios@1.21.1`](https://npmjs.com/package/axios/v/1.21.1)
       - [`cross-spawn@7.1.2`](https://npmjs.com/package/cross-spawn/v/7.1.2)
       - [`http-proxy-middleware@2.0.12`](https://npmjs.com/package/http-proxy-middleware/v/2.0.12)
       - [`minimatch@11.0.10`](https://npmjs.com/package/minimatch/v/11.0.10)
