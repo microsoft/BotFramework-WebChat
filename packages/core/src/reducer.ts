@@ -9,8 +9,6 @@ import language from './reducers/language';
 import notifications from './reducers/notifications';
 import readyState from './reducers/readyState';
 import referenceGrammarID from './reducers/referenceGrammarID';
-import sendBoxAttachments from './reducers/sendBoxAttachments';
-import sendBoxValue from './reducers/sendBoxValue';
 import sendTimeout from './reducers/sendTimeout';
 import sendTypingIndicator from './reducers/sendTypingIndicator';
 import shouldSpeakIncomingActivity from './reducers/shouldSpeakIncomingActivity';
@@ -22,6 +20,8 @@ import voiceActivity from './reducers/voiceActivity';
 /**
  * The reducer of every store: a pure function of the state and the action. What it needs from the clock or a random ID
  * comes in the action (`prepareAction()`); an action that was not prepared throws.
+ *
+ * The send box is not here: the slice store holds it (`slices.ts`).
  */
 const combinedReducer = combineActivitiesReducer(
   combineReducers({
@@ -34,8 +34,6 @@ const combinedReducer = combineActivitiesReducer(
     notifications,
     readyState,
     referenceGrammarID,
-    sendBoxAttachments,
-    sendBoxValue,
     sendTimeout,
     sendTypingIndicator,
     shouldSpeakIncomingActivity,

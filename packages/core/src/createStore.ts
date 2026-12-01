@@ -1,5 +1,6 @@
 import {
   applyMiddleware,
+  compose,
   createStore as createReduxStore,
   type Middleware,
   type Store,
@@ -11,9 +12,13 @@ import sagaError from './actions/sagaError';
 import createSagas from './createSagas';
 import createPrepareMiddleware from './prepare/createPrepareMiddleware';
 import reducer from './reducer';
+import createSliceStore, { type SliceStore } from './sliceStore/createSliceStore';
+import withSliceStore from './sliceStore/withSliceStore';
+import slices from './slices';
 import { RestrictedStoreDebugAPI } from './types/StoreDebugAPI';
 
 import type { GlobalScopePonyfill } from './types/GlobalScopePonyfill';
+import SliceStoreRegistry from './internal/SliceStoreRegistry';
 import StoreDebugAPIRegistry from './internal/StoreDebugAPIRegistry';
 
 // The Redux DevTools browser extension sets this global, Redux Toolkit reads it the same way.
@@ -45,6 +50,7 @@ type CreateStoreOptions = {
 
 function createEnhancerAndSagaMiddleware(
   getStore: () => any,
+  sliceStore: SliceStore,
   prepareMiddleware: Middleware,
   ...middlewares: readonly Middleware[]
 ) {
@@ -62,7 +68,11 @@ function createEnhancerAndSagaMiddleware(
 
   return {
     // Innermost: the reducers get every action prepared, the host middleware and the sagas see it as dispatched.
-    enhancer: applyMiddleware(...middlewares, sagaMiddleware, prepareMiddleware),
+    // Inside the middleware, the slice store and the Redux store look like one store.
+    enhancer: compose(
+      applyMiddleware(...middlewares, sagaMiddleware, prepareMiddleware),
+      withSliceStore(sliceStore)
+    ) as StoreEnhancer,
     sagaMiddleware
   };
 }
@@ -137,9 +147,16 @@ export function withOptions(
 
   const restrictedStoreDebugAPI = new RestrictedStoreDebugAPI(() => store?.getState().activities);
 
+  // The host's initial state seeds each listed slice by its name; Redux gets the rest.
+  const sliceStore = createSliceStore(slices, { ...initialState });
+  const reduxInitialState: any = Object.fromEntries(
+    Object.entries({ ...initialState }).filter(([name]) => !slices.some(slice => slice.name === name))
+  );
+
   // We are sure the "getStore" (first argument) is not called on "createEnhancerAndSagaMiddleware()".
   const { enhancer, sagaMiddleware } = createEnhancerAndSagaMiddleware(
     () => store,
+    sliceStore,
     createPrepareMiddleware({ debugAPI: restrictedStoreDebugAPI, ponyfill }),
     ...middlewares
   );
@@ -151,9 +168,11 @@ export function withOptions(
   // `internal.ponyfill` is for `<Composer>`, to check that it matches its own; the reducer keeps it as it is.
   store = createReduxStore(
     reducer,
-    { ...initialState, internal: { ponyfill } },
+    { ...reduxInitialState, internal: { ponyfill } },
     composeWithDevTools ? composeWithDevTools(enhancer) : enhancer
   );
+
+  SliceStoreRegistry.set(store, sliceStore);
 
   // TODO: [P1] When we redesign the store and chat adapter, we should have the Debug API stored somewhere else.
   StoreDebugAPIRegistry.set(store, restrictedStoreDebugAPI.toPublic());
