@@ -1,6 +1,6 @@
+import { useSyncExternalStore } from '@msinternal/botframework-webchat-react-hooks';
 import type { EntityId, EntityKind } from 'botframework-webchat-core/internal.js';
 import { useCallback, useContext, useMemo } from 'react';
-import { useSyncExternalStore } from 'use-sync-external-store/shim';
 
 import EntityStatesContext from './EntityStatesContext';
 

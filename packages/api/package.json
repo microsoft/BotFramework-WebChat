@@ -190,7 +190,6 @@
     "@types/jest": "^29.5.14",
     "@types/node": "^25.9.1",
     "@types/react": "^16.14.70",
-    "@types/use-sync-external-store": "^1.7.0",
     "babel-plugin-istanbul": "^8.0.0",
     "babel-plugin-transform-inline-environment-variables": "^0.4.4",
     "core-js": "^3.49.0",
@@ -211,7 +210,6 @@
     "simple-update-in": "2.2.0",
     "use-reduce-memo": "0.1.0",
     "use-ref-from": "0.2.1",
-    "use-sync-external-store": "1.7.0",
     "valibot": "1.4.2"
   },
   "peerDependencies": {
