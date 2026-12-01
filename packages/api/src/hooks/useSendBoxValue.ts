@@ -1,9 +1,8 @@
-import { useSelector } from '@msinternal/botframework-webchat-redux-store';
+import { sendBoxValueSlice } from 'botframework-webchat-core/internal.js';
 
+import useSliceState from './internal/useSliceState';
 import useWebChatAPIContext from './internal/useWebChatAPIContext';
 
-const selectSendBoxValue = ({ sendBoxValue }) => sendBoxValue;
-
 export default function useSendBoxValue(): [string, (value: string) => void] {
-  return [useSelector(selectSendBoxValue), useWebChatAPIContext().setSendBox];
+  return [useSliceState(sendBoxValueSlice), useWebChatAPIContext().setSendBox];
 }

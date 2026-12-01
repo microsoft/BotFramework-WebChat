@@ -1,11 +1,9 @@
-import { useSelector } from '@msinternal/botframework-webchat-redux-store';
 import type { SendBoxAttachment } from 'botframework-webchat-core';
+import { sendBoxAttachmentsSlice } from 'botframework-webchat-core/internal.js';
 import { useMemo } from 'react';
 
+import useSliceState from './internal/useSliceState';
 import useWebChatAPIContext from './internal/useWebChatAPIContext';
-
-// TODO: We should use the selector from "core" package.
-const selectSendBoxAttachments = ({ sendBoxAttachments }) => sendBoxAttachments as readonly SendBoxAttachment[];
 
 export default function useSendBoxAttachments(): readonly [
   readonly SendBoxAttachment[],
@@ -13,7 +11,7 @@ export default function useSendBoxAttachments(): readonly [
   //       When we move out of Redux, we should change it.
   (attachments: readonly SendBoxAttachment[]) => void
 ] {
-  const sendBoxAttachments = useSelector(selectSendBoxAttachments);
+  const sendBoxAttachments = useSliceState(sendBoxAttachmentsSlice);
   const { setSendBoxAttachments } = useWebChatAPIContext();
 
   return useMemo(
