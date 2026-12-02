@@ -34,6 +34,15 @@ import type { VersionedStorageInit } from './structure/VersionedStorage.ts';
 
 type GraphListener = (affectedNodeIds: ReadonlySet<NodeIdentifier>) => void;
 
+/**
+ * Private channel for `GraphMutationObserver` to observe the graph, it is not exported publicly.
+ *
+ * Observers are called after all listeners added via `subscribe()`, in the same synchronous job.
+ *
+ * @returns A function to stop observing.
+ */
+let observeGraph: (graph: Graph, observer: GraphListener) => () => void;
+
 interface GraphSource {
   start(controller: GraphController): void;
 }
@@ -99,6 +108,17 @@ function withoutIds(
   excludedIds: ReadonlySet<NodeIdentifier>
 ): FrozenSet<NodeIdentifier> {
   return excludedIds.size ? new FrozenSet(Array.from(ids).filter(id => !excludedIds.has(id))) : ids;
+}
+
+/** Calls the listener, errors thrown are rethrown asynchronously so other listeners are still called. */
+function callListener(listener: GraphListener, affectedNodeIds: ReadonlySet<NodeIdentifier>): void {
+  try {
+    listener(affectedNodeIds);
+  } catch (error) {
+    queueMicrotask(() => {
+      throw error;
+    });
+  }
 }
 
 const isThenable = is.bind(null, looseObject({ then: function_() }));
@@ -300,6 +320,7 @@ class Graph {
   /** Key is an alternate identifier (in `identifier` property), value is `@id` of the node which has it. */
   #identifierIndex: FrozenMap<NodeIdentifier, NodeIdentifier> = new FrozenMap([], UNORDERED);
   #listeners: Set<GraphListener> = new Set<GraphListener>();
+  #observers: Set<GraphListener> = new Set<GraphListener>();
   #state: FrozenMap<string, FrozenNode> = new FrozenMap([], UNORDERED);
 
   /**
@@ -679,14 +700,23 @@ class Graph {
 
   #notifyAll(affectedNodeIds: ReadonlySet<NodeIdentifier>) {
     for (const listener of this.#listeners) {
-      try {
-        listener(affectedNodeIds);
-      } catch (error) {
-        queueMicrotask(() => {
-          throw error;
-        });
-      }
+      callListener(listener, affectedNodeIds);
     }
+
+    // Like `MutationObserver`, observers added or removed while notifying are not called.
+    for (const observer of Array.from(this.#observers)) {
+      this.#observers.has(observer) && callListener(observer, affectedNodeIds);
+    }
+  }
+
+  static {
+    observeGraph = (graph, observer) => {
+      graph.#observers.add(observer);
+
+      return () => {
+        graph.#observers.delete(observer);
+      };
+    };
   }
 
   /**
@@ -765,4 +795,5 @@ class Graph {
 }
 
 export default Graph;
+export { observeGraph };
 export type { GetSortedPartsInit, GraphListener, GraphSource, GraphController, GraphTransaction };
