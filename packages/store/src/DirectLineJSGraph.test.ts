@@ -13,6 +13,7 @@ type Observer = {
 
 function createConnectionFacility() {
   const observers = new Set<Observer>();
+  let referenceGrammarId: string | undefined;
 
   return Object.freeze({
     connection: Object.freeze({
@@ -33,11 +34,21 @@ function createConnectionFacility() {
           });
         }
       }),
-      referenceGrammarId: undefined
+      get referenceGrammarId() {
+        return referenceGrammarId;
+      }
     }),
     complete: () => observers.forEach(observer => observer.complete?.()),
-    next: (value: number) => observers.forEach(observer => observer.next?.(value))
+    error: (error: unknown) => observers.forEach(observer => observer.error?.(error)),
+    next: (value: number) => observers.forEach(observer => observer.next?.(value)),
+    setReferenceGrammarId: (value: string | undefined) => {
+      referenceGrammarId = value;
+    }
   });
+}
+
+function getReferenceGrammarId(graph: DirectLineJSGraph): unknown {
+  return graph.getSnapshot().get('_:conversation')?.['urn:microsoft:botFramework:webChat:referenceGrammarId'];
 }
 
 function getConnectionStatus(graph: DirectLineJSGraph): unknown {
@@ -112,6 +123,134 @@ scenario(
       .then('should not notify as connectionStatus is unchanged', (_, listener) =>
         expect(listener.mock.callCount()).toBe(0)
       );
+
+    bdd
+      .given('a DirectLineJSGraph with a connection without referenceGrammarId', () => {
+        const facility = createConnectionFacility();
+
+        return Object.freeze({ ...facility, graph: new DirectLineJSGraph(facility.connection) });
+      })
+      .when('referenceGrammarId is set without connection status update', ({ graph, setReferenceGrammarId }) => {
+        setReferenceGrammarId('rgi-1');
+
+        return graph;
+      })
+      .then('should not have referenceGrammarId', (_, graph) => expect(getReferenceGrammarId(graph)).toBeUndefined())
+      .when('connection status changed to Connecting', ({ graph, next }) => {
+        next(1);
+
+        return graph;
+      })
+      .then('should have referenceGrammarId re-fetched while connecting', (_, graph) =>
+        expect(getReferenceGrammarId(graph)).toEqual(['rgi-1'])
+      )
+      .and('should have both connectionStatus and referenceGrammarId in the Conversation node', (_, graph) =>
+        expect(graph.getSnapshot().get('_:conversation')).toEqual({
+          '@id': '_:conversation',
+          '@type': new Set(['Conversation']),
+          'urn:microsoft:botFramework:webChat:connectionStatus': ['connecting'],
+          'urn:microsoft:botFramework:webChat:referenceGrammarId': ['rgi-1']
+        })
+      )
+      .when(
+        'referenceGrammarId changed and connection status changed to Online',
+        ({ graph, next, setReferenceGrammarId }) => {
+          setReferenceGrammarId('rgi-2');
+          next(2);
+
+          return graph;
+        }
+      )
+      .then('should have referenceGrammarId re-fetched while online', (_, graph) =>
+        expect(getReferenceGrammarId(graph)).toEqual(['rgi-2'])
+      )
+      .when(
+        'referenceGrammarId changed and connection status is Online again',
+        ({ graph, next, setReferenceGrammarId }) => {
+          setReferenceGrammarId('rgi-3');
+          next(2);
+
+          return graph;
+        }
+      )
+      .then('should have referenceGrammarId re-fetched although connectionStatus is unchanged', (_, graph) =>
+        expect(getReferenceGrammarId(graph)).toEqual(['rgi-3'])
+      )
+      .when(
+        'referenceGrammarId changed and connection status changed to FailedToConnect',
+        ({ graph, next, setReferenceGrammarId }) => {
+          setReferenceGrammarId('rgi-4');
+          next(4);
+
+          return graph;
+        }
+      )
+      .then('should have referenceGrammarId re-fetched while disconnected', (_, graph) =>
+        expect(getReferenceGrammarId(graph)).toEqual(['rgi-4'])
+      )
+      .when(
+        'referenceGrammarId is cleared and connection status changed to Connecting',
+        ({ graph, next, setReferenceGrammarId }) => {
+          setReferenceGrammarId(undefined);
+          next(1);
+
+          return graph;
+        }
+      )
+      .then('should not have referenceGrammarId', (_, graph) => {
+        expect(getReferenceGrammarId(graph)).toBeUndefined();
+        expect(graph.getSnapshot().get('_:conversation')).not.toHaveProperty(
+          'urn:microsoft:botFramework:webChat:referenceGrammarId'
+        );
+      });
+
+    bdd
+      .given('a DirectLineJSGraph with a connection which is online', () => {
+        const facility = createConnectionFacility();
+        const graph = new DirectLineJSGraph(facility.connection);
+
+        facility.setReferenceGrammarId('rgi-1');
+        facility.next(2);
+
+        return Object.freeze({ ...facility, graph });
+      })
+      .when(
+        'referenceGrammarId changed and the connection status observable completed',
+        ({ complete, graph, setReferenceGrammarId }) => {
+          setReferenceGrammarId('rgi-2');
+          complete();
+
+          return graph;
+        }
+      )
+      .then('should have referenceGrammarId re-fetched', (_, graph) =>
+        expect(getReferenceGrammarId(graph)).toEqual(['rgi-2'])
+      )
+      .and('connectionStatus should be false', (_, graph) => expect(getConnectionStatus(graph)).toEqual([false]));
+
+    bdd
+      .given('a DirectLineJSGraph with a connection which is online', () => {
+        const facility = createConnectionFacility();
+        const graph = new DirectLineJSGraph(facility.connection);
+
+        facility.setReferenceGrammarId('rgi-1');
+        facility.next(2);
+
+        return Object.freeze({ ...facility, graph });
+      })
+      .when(
+        'referenceGrammarId changed and the connection status observable errored',
+        ({ error, graph, setReferenceGrammarId }) => {
+          setReferenceGrammarId('rgi-2');
+          error(new Error('artificial'));
+
+          return graph;
+        }
+      )
+      .then('should have referenceGrammarId re-fetched', (_, graph) =>
+        expect(getReferenceGrammarId(graph)).toEqual(['rgi-2'])
+      )
+      .and('connectionStatus should be false', (_, graph) => expect(getConnectionStatus(graph)).toEqual([false]));
 
     bdd
       .given('an invalid connection', () => ({}))

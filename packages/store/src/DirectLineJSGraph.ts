@@ -91,8 +91,10 @@ class DirectLineJSGraph extends Graph {
         return node;
       }
 
+      const { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: _, ...nodeWithoutReferenceGrammarId } = node;
+
       return {
-        ...node,
+        ...nodeWithoutReferenceGrammarId,
         [CONVERSATION_CONNECTION_STATUS_PROPERTY]: Object.freeze([connectionStatus]),
         ...(referenceGrammarId
           ? { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: Object.freeze([referenceGrammarId]) }
