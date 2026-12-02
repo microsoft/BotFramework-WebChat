@@ -35,7 +35,17 @@ scenario(
         expect(Array.from(set.values())).toEqual([1, 2, 3]);
       })
       .and('should equal to a Set with same values', (_, set) => expect(set).toEqual(new Set([1, 2, 3])))
-      .and('should have stable method reference', (_, set) => expect(set.has).toBe(set.has));
+      .and('should have stable method reference', (_, set) => expect(set.has).toBe(set.has))
+      .and('should have "constructor" of Set', (_, set) => expect(set.constructor).toBe(Set))
+      .and(
+        'should keep "constructor" of prototype, down-levelled super() (e.g. Babel) use it as new.target',
+        (_, set) => expect(Object.getPrototypeOf(set).constructor).toBe(FrozenSet)
+      )
+      .and('should construct with new.target from "constructor" of prototype, like down-levelled super()', (_, set) => {
+        const constructed = Reflect.construct(FrozenSet, [[1, 2, 3]], Object.getPrototypeOf(set).constructor);
+
+        expect(constructed.has(1)).toBe(true);
+      });
 
     bdd
       .given('a readonly set', () => new FrozenSet([1, 2, 3]))

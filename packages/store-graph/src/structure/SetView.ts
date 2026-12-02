@@ -273,4 +273,23 @@ Object.defineProperties(SetView.prototype, {
 Object.freeze(SetView.prototype);
 Object.freeze(SetView);
 
+/**
+ * Some libraries compare `constructor` for equality, e.g. `expect().toEqual()`, thus, `constructor` of instances is `Set`.
+ *
+ * Down-levelled `super()` (e.g. Babel) construct with `Object.getPrototypeOf(this).constructor` as `new.target`,
+ * thus, `constructor` read directly from the prototype must be the subclass itself, otherwise, construction would fail.
+ *
+ * Must be called on subclasses before freezing their prototype.
+ */
+function defineSetConstructor(subclass: abstract new (...args: never[]) => SetView<unknown>): void {
+  const { prototype } = subclass;
+
+  Object.defineProperty(prototype, 'constructor', {
+    get(this: unknown) {
+      return this === prototype ? subclass : Set;
+    }
+  });
+}
+
 export default SetView;
+export { defineSetConstructor };

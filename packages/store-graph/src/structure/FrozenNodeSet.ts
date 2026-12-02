@@ -1,7 +1,7 @@
 import type { NodeIdentifier } from '../node/NodeIdentifier.ts';
 import type { NodeReference } from '../node/NodeReference.ts';
 import FrozenSet, { isFrozenSet } from './FrozenSet.ts';
-import SetView from './SetView.ts';
+import SetView, { defineSetConstructor } from './SetView.ts';
 
 function throwReadonly(): never {
   throw new TypeError('Cannot modify a readonly Set');
@@ -75,8 +75,7 @@ Object.defineProperties(FrozenNodeSet.prototype, {
   delete: { value: throwReadonly }
 });
 
-// Some libraries compare `constructor` for equality, e.g. `expect().toEqual()`.
-Object.defineProperty(FrozenNodeSet.prototype, 'constructor', { value: Set });
+defineSetConstructor(FrozenNodeSet);
 Object.freeze(FrozenNodeSet.prototype);
 Object.freeze(FrozenNodeSet);
 

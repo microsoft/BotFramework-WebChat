@@ -23,6 +23,15 @@ scenario(
       .and('should equal to a plain Set of node references', (_, nodeSet) =>
         expect(nodeSet).toEqual(new Set([{ '@id': '_:m-1' }, { '@id': '_:m-2' }]))
       )
+      .and('should have "constructor" of Set', (_, nodeSet) => expect(nodeSet.constructor).toBe(Set))
+      .and(
+        'should construct with new.target from "constructor" of prototype, like down-levelled super() (e.g. Babel)',
+        (_, nodeSet) => {
+          const constructed = Reflect.construct(FrozenNodeSet, [['_:m-1']], Object.getPrototypeOf(nodeSet).constructor);
+
+          expect(constructed.has({ '@id': '_:m-1' })).toBe(true);
+        }
+      )
       .and('should check node references by ID', (_, nodeSet) => {
         expect(nodeSet.has({ '@id': '_:m-1' })).toBe(true);
         expect(nodeSet.has({ '@id': '_:m-3' })).toBe(false);

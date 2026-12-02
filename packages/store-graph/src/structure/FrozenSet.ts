@@ -1,4 +1,4 @@
-import SetView from './SetView.ts';
+import SetView, { defineSetConstructor } from './SetView.ts';
 import { VersionedStorage, type Overlay } from './VersionedStorage.ts';
 
 /**
@@ -163,12 +163,10 @@ Object.defineProperties(FrozenSet.prototype, {
   delete: { value: throwReadonly }
 });
 
-// Some libraries compare `constructor` for equality, e.g. `expect().toEqual()`.
-Object.defineProperty(ReadWriteSetImpl.prototype, 'constructor', { value: Set });
+defineSetConstructor(ReadWriteSetImpl);
 Object.freeze(ReadWriteSetImpl.prototype);
 Object.freeze(ReadWriteSetImpl);
-// Some libraries compare `constructor` for equality, e.g. `expect().toEqual()`.
-Object.defineProperty(FrozenSet.prototype, 'constructor', { value: Set });
+defineSetConstructor(FrozenSet);
 Object.freeze(FrozenSet.prototype);
 Object.freeze(FrozenSet);
 
