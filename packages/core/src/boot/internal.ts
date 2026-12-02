@@ -13,6 +13,9 @@ export {
   sendBoxAttachmentsKind,
   sendBoxValueKind,
   sendTypingIndicatorKind,
+  type ActionListener,
+  type ActionMatch,
+  type ActionScope,
   type EntityId,
   type EntityKind,
   type EntityStates

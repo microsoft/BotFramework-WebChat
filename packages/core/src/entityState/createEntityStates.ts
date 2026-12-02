@@ -2,9 +2,22 @@ import { v4 } from 'uuid';
 
 import prepareAction from '../prepare/prepareAction';
 import type { GlobalScopePonyfill } from '../types/GlobalScopePonyfill';
-import type { EntityAction, EntityId, EntityKind, EntityStates } from './types';
+import type {
+  ActionListener,
+  ActionMatch,
+  ActionScope,
+  EntityAction,
+  EntityId,
+  EntityKind,
+  EntityStates
+} from './types';
 
 type Entity = { readonly listeners: Set<() => void>; state: unknown };
+type Listening = { readonly listener: ActionListener; readonly matches: (action: EntityAction) => boolean };
+/** A node of the propagation path: the root, or a scope and its parent. */
+type ScopeNode = { readonly listenings: Set<Listening>; readonly parent: ScopeNode | undefined };
+/** A keyed kind subscribed to an action type, and the entity that type addresses. */
+type Target = { readonly idOf: (action: EntityAction) => string | undefined; readonly kind: EntityKind };
 
 // Asks a reducer for its initial state, as Redux's `@@redux/INIT` does.
 const INIT: EntityAction = Object.freeze({ type: 'WEB_CHAT/ENTITY_STATES/INIT' });
@@ -35,21 +48,38 @@ function reduceEntity(kind: EntityKind, id: EntityId, state: unknown, action: En
   return Object.entries(record).find(([key]) => key === id)?.[1];
 }
 
-/** The entities the action creates: the ones it changes from their initial state that do not exist yet. */
-function createdBy(kind: EntityKind, entities: Map<EntityId, Entity>, action: EntityAction): [EntityId, unknown][] {
-  if (!kind.keyed) {
-    return entities.has(undefined) ? [] : [[undefined, kind.reducer(getInitialState(kind), action)]];
+function toPredicate(match: ActionMatch): (action: EntityAction) => boolean {
+  return typeof match === 'function'
+    ? match
+    : typeof match === 'string'
+      ? ({ type }) => type === match
+      : ({ type }) => match.includes(type);
+}
+
+/** Runs the listeners of one node that match the action. Returns whether one of them stopped its propagation. */
+function runListeners(node: ScopeNode, action: EntityAction): boolean {
+  let stopped = false;
+  const event = Object.freeze({
+    stopPropagation: () => {
+      stopped = true;
+    }
+  });
+
+  // As in DOM: a listener added while the node runs waits for the next action, and a removed one is not called.
+  for (const listening of Array.from(node.listenings)) {
+    node.listenings.has(listening) && listening.matches(action) && listening.listener(action, event);
   }
 
-  const initialState = getInitialState(kind);
-  const record = kind.reducer(initialState, action);
-
-  return record === initialState ? [] : Object.entries(record).filter(([id]) => !entities.has(id));
+  return stopped;
 }
 
 /**
  * Creates the state of Web Chat as entities, without a tree: every listed reducer (a kind) has its own instances, keyed
  * by entity ID, created on demand.
+ *
+ * Actions are events. One dispatched at a scope reaches the entities it addresses, then bubbles through the scope and
+ * its parents up to the root (the conversation), where the other kinds reduce it and the sagas get it. A listener can
+ * stop it on the way.
  */
 export default function createEntityStates({
   kinds,
@@ -58,11 +88,15 @@ export default function createEntityStates({
   readonly kinds: readonly EntityKind[];
   readonly ponyfill: Pick<GlobalScopePonyfill, 'Date'>;
 }): EntityStates {
-  const actionListeners = new Set<(action: EntityAction) => void>();
   const deps = Object.freeze({ newId: v4, now: () => ponyfill.Date.now() });
   // An index, not a shape: per kind, the entities that exist. Nothing reads it as a whole.
   const entitiesByKind = new Map<EntityKind, Map<EntityId, Entity>>();
   const kindsByName = new Map<string, EntityKind>();
+  const root: ScopeNode = { listenings: new Set(), parent: undefined };
+  // Who reduces what: a keyed kind at the entity the action addresses, the other kinds at the root.
+  const rootKindsByType = new Map<string, EntityKind[]>();
+  const targetsByType = new Map<string, Target[]>();
+  const unlistedKinds: EntityKind[] = [];
   let reducing = false;
 
   const register = (kind: EntityKind): Map<EntityId, Entity> => {
@@ -72,7 +106,18 @@ export default function createEntityStates({
       throw new Error(`botframework-webchat: two entity kinds are named "${kind.name}"`);
     }
 
-    registered || (kindsByName.set(kind.name, kind), entitiesByKind.set(kind, new Map()));
+    if (!registered) {
+      kindsByName.set(kind.name, kind);
+      entitiesByKind.set(kind, new Map());
+
+      kind.keyed
+        ? Object.entries(kind.on).forEach(([type, idOf]) =>
+            targetsByType.set(type, [...(targetsByType.get(type) ?? []), { idOf, kind }])
+          )
+        : kind.on
+          ? kind.on.forEach(type => rootKindsByType.set(type, [...(rootKindsByType.get(type) ?? []), kind]))
+          : unlistedKinds.push(kind);
+    }
 
     return entitiesByKind.get(kind);
   };
@@ -87,46 +132,97 @@ export default function createEntityStates({
       entities.delete(id);
   };
 
+  /** Reduces the action on one entity. An action that changes an entity nobody created creates it. */
+  const reduceAt = (kind: EntityKind, id: EntityId, action: EntityAction, changed: Set<Entity>): void => {
+    const entities = entitiesByKind.get(kind);
+    const entity = entities.get(id);
+    const state = entity ? entity.state : getInitialEntityState(kind);
+    const nextState = reduceEntity(kind, id, state, action);
+
+    if (Object.is(nextState, state)) {
+      return;
+    }
+
+    if (entity) {
+      entity.state = nextState;
+      changed.add(entity);
+      releaseIfUnused(kind, id, entity);
+    } else {
+      entities.set(id, { listeners: new Set(), state: nextState });
+    }
+  };
+
+  const reduce = (fn: () => void): void => {
+    reducing = true;
+
+    try {
+      fn();
+    } finally {
+      reducing = false;
+    }
+  };
+
+  const dispatchAt = <T extends EntityAction>(node: ScopeNode, action: T): T => {
+    if (reducing) {
+      throw new Error('botframework-webchat: reducers may not dispatch actions');
+    }
+
+    // The reducers get the prepared action; listeners and the caller get it as dispatched.
+    const prepared = prepareAction(action, deps);
+    const changed = new Set<Entity>();
+    let stopped = false;
+
+    // At the target: the entity that each subscribed keyed kind says the action addresses, and no other.
+    reduce(() =>
+      targetsByType.get(prepared.type)?.forEach(({ idOf, kind }) => {
+        const id = idOf(prepared);
+
+        typeof id === 'string' && reduceAt(kind, id, prepared, changed);
+      })
+    );
+
+    // Bubbling: from the scope it was dispatched at up to the root, unless a listener stops it.
+    for (let scope = node; scope !== root && !stopped; scope = scope.parent) {
+      stopped = runListeners(scope, action);
+    }
+
+    // At the root: the kinds subscribed to the type, and the ones that subscribe to everything.
+    stopped ||
+      reduce(() =>
+        [...(rootKindsByType.get(prepared.type) ?? []), ...unlistedKinds].forEach(kind =>
+          reduceAt(kind, undefined, prepared, changed)
+        )
+      );
+
+    // After every reducer, so a listener reading another kind sees it after this action too. Entities that changed at
+    // the target are notified even if a scope stopped the action.
+    changed.forEach(({ listeners }) => listeners.forEach(listener => listener()));
+    stopped || runListeners(root, action);
+
+    return action;
+  };
+
+  const toScope = (node: ScopeNode): ActionScope =>
+    Object.freeze({
+      createScope: () => toScope({ listenings: new Set(), parent: node }),
+      dispatch: <T extends EntityAction>(action: T): T => dispatchAt(node, action),
+      listen: (match: ActionMatch, listener: ActionListener) => {
+        const listening = Object.freeze({ listener, matches: toPredicate(match) });
+
+        node.listenings.add(listening);
+
+        return () => {
+          node.listenings.delete(listening);
+        };
+      }
+    });
+
+  const rootScope = toScope(root);
+
   kinds.forEach(register);
 
   return Object.freeze({
-    dispatch: <T extends EntityAction>(action: T): T => {
-      if (reducing) {
-        throw new Error('botframework-webchat: reducers may not dispatch actions');
-      }
-
-      // The reducers get the prepared action; listeners, the action listeners and the caller get it as dispatched.
-      const prepared = prepareAction(action, deps);
-      const changed: Entity[] = [];
-
-      reducing = true;
-
-      try {
-        for (const [kind, entities] of entitiesByKind) {
-          for (const [id, entity] of entities) {
-            const state = reduceEntity(kind, id, entity.state, prepared);
-
-            if (!Object.is(state, entity.state)) {
-              entity.state = state;
-              changed.push(entity);
-              releaseIfUnused(kind, id, entity);
-            }
-          }
-
-          for (const [id, state] of createdBy(kind, entities, prepared)) {
-            Object.is(state, getInitialEntityState(kind)) || entities.set(id, { listeners: new Set(), state });
-          }
-        }
-      } finally {
-        reducing = false;
-      }
-
-      // After every kind reduced the action, so a listener reading another kind sees it after this action too.
-      changed.forEach(({ listeners }) => listeners.forEach(listener => listener()));
-      actionListeners.forEach(listener => listener(action));
-
-      return action;
-    },
+    ...rootScope,
     getEntityIds: kind => Object.freeze(Array.from(entitiesByKind.get(kind)?.keys() ?? [])),
     getKind: name => kindsByName.get(name),
     getState: <TEntity>(kind: EntityKind<TEntity>, id?: EntityId): TEntity => {
@@ -149,12 +245,10 @@ export default function createEntityStates({
         releaseIfUnused(kind, id, entity);
       };
     },
-    subscribeAction: listener => {
-      actionListeners.add(listener);
-
-      return () => {
-        actionListeners.delete(listener);
-      };
-    }
+    subscribeAction: listener =>
+      rootScope.listen(
+        () => true,
+        action => listener(action)
+      )
   });
 }

@@ -7,7 +7,7 @@ type EntityAction = { readonly meta?: object | undefined; readonly payload?: any
  * A reducer in use, listed as it is. Nothing arranges kinds into a tree: each entity of a kind is a state instance of its
  * own, created on demand.
  *
- * The reducers are typed for their own actions, but every action reaches them, as in Redux.
+ * A kind lists the action types it subscribes to: its reducer receives nothing else.
  */
 type EntityKind<TEntity = any> =
   | {
@@ -19,6 +19,11 @@ type EntityKind<TEntity = any> =
       readonly keyed: true;
       /** The name the sagas' selectors read the state by (`({ notifications }) => notifications`). */
       readonly name: string;
+      /**
+       * The action types the kind subscribes to, each with the entity the action addresses. The action reaches that
+       * entity first, and only that entity reduces it.
+       */
+      readonly on: Readonly<Record<string, (action: any) => string | undefined>>;
       readonly reducer: (
         state: Readonly<Record<string, TEntity>> | undefined,
         action: any
@@ -29,15 +34,43 @@ type EntityKind<TEntity = any> =
       readonly keyed?: undefined;
       /** The name the sagas' selectors read the state by (`({ sendBoxValue }) => sendBoxValue`). */
       readonly name: string;
+      /**
+       * The action types the kind reduces when they reach the root. Without it, the kind reduces every action that
+       * reaches the root, as a Redux reducer does.
+       */
+      readonly on?: readonly string[] | undefined;
       readonly reducer: (state: TEntity | undefined, action: any) => TEntity;
     };
 
-type EntityStates = {
+/** What a listener can do with the action it got, as with a DOM event. */
+type ActionEvent = {
+  /** The action goes no further: the listeners of this node still run, the next nodes (and the root) do not. */
+  readonly stopPropagation: () => void;
+};
+
+type ActionListener = (action: EntityAction, event: ActionEvent) => void;
+
+/** An action type, a list of them, or a predicate (as `take()` accepts). */
+type ActionMatch = string | readonly string[] | ((action: EntityAction) => boolean);
+
+/**
+ * A node actions are dispatched at and propagate through: the root (the conversation) or a scope under it (a surface
+ * of the render tree, e.g. the send box).
+ */
+type ActionScope = {
+  /** A scope under this one: actions dispatched at it propagate to this one. */
+  readonly createScope: () => ActionScope;
   /**
-   * Prepares the action, lets every kind reduce it, notifies the entities that changed, then the action listeners.
-   * Returns the action as dispatched.
+   * Dispatches the action at this node. It reaches the entities it addresses first, then this node and its parents up
+   * to the root, unless a listener stops it. Returns the action as dispatched.
    */
   readonly dispatch: <T extends EntityAction>(action: T) => T;
+  /** Listens to the actions that reach this node and match. Returns the unsubscribe function. */
+  readonly listen: (match: ActionMatch, listener: ActionListener) => () => void;
+};
+
+/** The entity states, and the root scope: the conversation. */
+type EntityStates = ActionScope & {
   /** The IDs of the entities of a kind that exist: live, or retained because their state is not the initial one. */
   readonly getEntityIds: (kind: EntityKind) => readonly EntityId[];
   /** The kind registered under a name, if any. */
@@ -49,8 +82,8 @@ type EntityStates = {
    * last unsubscribe releases it, keeping its state by entity ID unless it is the initial state.
    */
   readonly subscribe: (kind: EntityKind, id: EntityId, listener: () => void) => () => void;
-  /** Calls the listener with every action as dispatched, after the kinds reduced it and the entities were notified. */
+  /** Calls the listener with every action that reaches the root, after the kinds reduced it (the saga channel). */
   readonly subscribeAction: (listener: (action: EntityAction) => void) => () => void;
 };
 
-export type { EntityAction, EntityId, EntityKind, EntityStates };
+export type { ActionEvent, ActionListener, ActionMatch, ActionScope, EntityAction, EntityId, EntityKind, EntityStates };
