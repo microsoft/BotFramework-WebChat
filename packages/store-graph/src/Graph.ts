@@ -82,6 +82,10 @@ interface GraphTransaction {
    * The updater must be a pure function of the node it receives. Transaction methods (i.e. `upsert()` and `delete()`)
    * cannot be called inside the updater, they will throw without making any changes. Reading the graph (e.g.
    * `getSnapshot()`) inside the updater is allowed.
+   *
+   * If the node exists and has not been changed in this transaction, returning the same instance of the node received
+   * (i.e. `node => node`) means no edit. If the node does not exist, the updater must return a node, returning
+   * `undefined` will throw.
    */
   upsert<T>(id: NodeIdentifier, updater: (node: VettedNode | undefined) => Node<T>): void;
 }
@@ -452,6 +456,30 @@ class Graph {
       setDraft(child);
     };
 
+    // Runs the updater inside the lock, returns `undefined` if the updater made no edit.
+    const runUpdater = <T>(
+      updater: (node: VettedNode | undefined) => Node<T>,
+      node: VettedNode | undefined,
+      isCleanRead: boolean
+    ): DraftNode | undefined => {
+      updating = true;
+
+      try {
+        const nextNode: unknown = updater(node);
+
+        // OPINION: Returning the same instance of a clean read means no edit, the node is frozen and unchanged.
+        //          A dirty read is writable and could be modified in place, it is always treated as an edit.
+        //          When inserting, there is no node to return, returning `undefined` will throw.
+        // Reading the returned node could call userland code (e.g. getters), it must be read inside the lock.
+        return isCleanRead && node && nextNode === node ? undefined : createDraftNode(nextNode);
+      } finally {
+        updating = false;
+
+        // OPINION: The node is writable only inside the updater, it is locked after the updater returns or throws.
+        node && Object.freeze(node);
+      }
+    };
+
     try {
       const result: unknown = transactor(
         Object.freeze({
@@ -533,18 +561,11 @@ class Graph {
             const node: VettedNode | undefined =
               draftToRead?.read(shownChildIds, safePendingParentIds) ?? nextState.get(safeId);
 
-            let safeNode: DraftNode;
+            const safeNode = runUpdater(updater, node, !draftToRead);
 
-            updating = true;
-
-            try {
-              // Reading the returned node could call userland code (e.g. getters), it must be read inside the lock.
-              safeNode = createDraftNode(updater(node));
-            } finally {
-              updating = false;
-
-              // OPINION: The node is writable only inside the updater, it is locked after the updater returns or throws.
-              node && Object.freeze(node);
+            // A clean read has no pending links, nothing to confirm.
+            if (!safeNode) {
+              return;
             }
 
             if (safeNode['@id'] !== safeId) {
