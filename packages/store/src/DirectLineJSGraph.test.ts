@@ -32,7 +32,8 @@ function createConnectionFacility() {
             }
           });
         }
-      })
+      }),
+      referenceGrammarId: undefined
     }),
     complete: () => observers.forEach(observer => observer.complete?.()),
     next: (value: number) => observers.forEach(observer => observer.next?.(value))

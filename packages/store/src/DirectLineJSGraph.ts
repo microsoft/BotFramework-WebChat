@@ -8,7 +8,11 @@ import {
 } from './external/DirectLineJSConnection.ts';
 import type { ConnectionStatus } from './schema/connectionStatus.ts';
 import { conversationNodeSchema, defaultConversationNode, type ConversationNode } from './schema/conversationNode.ts';
-import { CONVERSATION_CONNECTION_STATUS_PROPERTY, CONVERSATION_SINGLETON_ID } from './wellKnownURN.ts';
+import {
+  CONVERSATION_CONNECTION_STATUS_PROPERTY,
+  CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY,
+  CONVERSATION_SINGLETON_ID
+} from './wellKnownURN.ts';
 
 class DirectLineJSGraph extends Graph {
   constructor(connection: DirectLineJSConnection) {
@@ -25,7 +29,7 @@ class DirectLineJSGraph extends Graph {
         controller.edit(transaction => transaction.upsert(CONVERSATION_SINGLETON_ID, () => defaultConversationNode));
 
         const handleConnectionStatusChange = (connectionStatus: ConnectionStatus) =>
-          this.#setConversationConnectionStatus(connectionStatus);
+          this.#setConversationConnectionStatus(connectionStatus, connection.referenceGrammarId);
 
         connection.connectionStatus$.subscribe({
           complete: () => handleConnectionStatusChange(false),
@@ -76,15 +80,25 @@ class DirectLineJSGraph extends Graph {
     });
   }
 
-  #setConversationConnectionStatus(connectionStatus: ConnectionStatus): void {
-    return this.#updateConversationNode(node =>
-      node['urn:microsoft:botFramework:webChat:connectionStatus'][0] === connectionStatus
-        ? node
-        : {
-            ...node,
-            [CONVERSATION_CONNECTION_STATUS_PROPERTY]: Object.freeze([connectionStatus])
-          }
-    );
+  #setConversationConnectionStatus(connectionStatus: ConnectionStatus, referenceGrammarId: string | undefined): void {
+    return this.#updateConversationNode(node => {
+      // eslint-disable-next-line security/detect-object-injection
+      const [prevConnectionStatus] = node[CONVERSATION_CONNECTION_STATUS_PROPERTY];
+      // eslint-disable-next-line security/detect-object-injection
+      const prevReferenceGrammarId = node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]?.[0];
+
+      if (prevConnectionStatus === connectionStatus && prevReferenceGrammarId === referenceGrammarId) {
+        return node;
+      }
+
+      return {
+        ...node,
+        [CONVERSATION_CONNECTION_STATUS_PROPERTY]: Object.freeze([connectionStatus]),
+        ...(referenceGrammarId
+          ? { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: Object.freeze([referenceGrammarId]) }
+          : {})
+      };
+    });
   }
 }
 

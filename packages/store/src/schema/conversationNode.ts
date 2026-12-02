@@ -4,6 +4,7 @@ import {
   nodeSchema
 } from '@msinternal/botframework-webchat-store-graph/valibot.js';
 import {
+  exactOptional,
   literal,
   maxSize,
   minSize,
@@ -13,11 +14,16 @@ import {
   readonly,
   set,
   strictObject,
+  string,
   tuple,
   undefined_,
   type InferOutput
 } from 'valibot';
-import { CONVERSATION_CONNECTION_STATUS_PROPERTY, CONVERSATION_SINGLETON_ID } from '../wellKnownURN.ts';
+import {
+  CONVERSATION_CONNECTION_STATUS_PROPERTY,
+  CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY,
+  CONVERSATION_SINGLETON_ID
+} from '../wellKnownURN.ts';
 import { connectionStatusSchema } from './connectionStatus.ts';
 
 const conversationNodeSchema = strictObject({
@@ -34,7 +40,8 @@ const conversationNodeSchema = strictObject({
    * - `true` if the connection is healthy
    * - `"connecting"` if it is connecting or reconnecting
    */
-  [CONVERSATION_CONNECTION_STATUS_PROPERTY]: pipe(tuple([connectionStatusSchema]), readonly())
+  [CONVERSATION_CONNECTION_STATUS_PROPERTY]: pipe(tuple([connectionStatusSchema]), readonly()),
+  [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: pipe(exactOptional(pipe(tuple([string()]), readonly())), readonly())
 });
 
 const defaultConversationNode = parse(
