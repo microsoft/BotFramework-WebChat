@@ -9,12 +9,7 @@ export default function useConnectionStatus(): readonly [number] {
 
   const connectionStatus = useSyncExternalStore(
     useCallback<Subscribe>(
-      onStoreChange =>
-        graph.subscribe(affectedNodeIds => {
-          if (affectedNodeIds.has('_:conversation')) {
-            onStoreChange();
-          }
-        }),
+      onStoreChange => graph.subscribe(affectedNodeIds => affectedNodeIds.has('_:conversation') && onStoreChange()),
       [graph]
     ),
     useCallback(() => graph.getConversationNode()['urn:microsoft:botFramework:webChat:connectionStatus'][0], [graph])
