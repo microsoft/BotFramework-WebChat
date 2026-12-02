@@ -15,61 +15,6 @@ import {
   CONVERSATION_SINGLETON_ID
 } from './wellKnownURN.ts';
 
-function updateConversationNode(
-  controller: GraphController,
-  updater: (node: ConversationNode) => ConversationNode
-): void {
-  controller.edit(transaction => {
-    transaction.upsert(CONVERSATION_SINGLETON_ID, node => {
-      if (!node) {
-        throw new Error('botframework-webchat: DirectLineJSGraph must have the default conversation node');
-      }
-
-      const conversationNode = node as unknown as ConversationNode;
-      const nextNode: ConversationNode = updater(conversationNode);
-
-      return nextNode === conversationNode ? conversationNode : parse(conversationNodeSchema, nextNode);
-    });
-  });
-}
-
-function setConversationConnectionStatus(
-  controller: GraphController,
-  connectionStatus: ConnectionStatus,
-  referenceGrammarId: string | undefined
-): void {
-  return updateConversationNode(controller, node => {
-    // eslint-disable-next-line security/detect-object-injection
-    const [prevConnectionStatus] = node[CONVERSATION_CONNECTION_STATUS_PROPERTY];
-    // eslint-disable-next-line security/detect-object-injection
-    const prevReferenceGrammarId = node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]?.[0];
-
-    if (prevConnectionStatus === connectionStatus && prevReferenceGrammarId === referenceGrammarId) {
-      return node;
-    }
-
-    const { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: _, ...nodeWithoutReferenceGrammarId } = node;
-
-    return {
-      ...nodeWithoutReferenceGrammarId,
-      [CONVERSATION_CONNECTION_STATUS_PROPERTY]:
-        prevConnectionStatus === connectionStatus
-          ? // eslint-disable-next-line security/detect-object-injection
-            node[CONVERSATION_CONNECTION_STATUS_PROPERTY]
-          : Object.freeze([connectionStatus]),
-      ...(referenceGrammarId
-        ? {
-            [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]:
-              prevReferenceGrammarId === referenceGrammarId
-                ? // eslint-disable-next-line security/detect-object-injection
-                  node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]
-                : Object.freeze([referenceGrammarId])
-          }
-        : {})
-    };
-  });
-}
-
 class DirectLineJSGraph extends Graph {
   constructor(connection: DirectLineJSConnection) {
     if (!is(directLineJSConnectionSchema, connection)) {
@@ -77,25 +22,10 @@ class DirectLineJSGraph extends Graph {
     }
 
     let startController: GraphController | undefined;
-    let startSubscription: Subscription | undefined;
 
     super({
       start: controller => {
         startController = controller;
-
-        controller.edit(transaction => transaction.upsert(CONVERSATION_SINGLETON_ID, () => defaultConversationNode));
-
-        // DirectLineJS may emit synchronously on subscribe, which is before super() returns, so "this" is not accessible.
-        const handleConnectionStatusChange = (connectionStatus: ConnectionStatus) =>
-          setConversationConnectionStatus(controller, connectionStatus, connection.referenceGrammarId);
-
-        startSubscription = connection.connectionStatus$.subscribe({
-          complete: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_ENDED),
-          error: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_FAILED_TO_CONNECT),
-          // Unknown connection status are ignored.
-          next: (connectionStatus: number) =>
-            is(connectionStatusSchema, connectionStatus) && handleConnectionStatusChange(connectionStatus)
-        });
       }
     });
 
@@ -103,10 +33,74 @@ class DirectLineJSGraph extends Graph {
       throw new Error('botframework-webchat: Graph must call start() before end of DirectLineJSGraph.constructor');
     }
 
-    this.#subscription = startSubscription;
+    this.#controller = startController;
+
+    this.#controller.edit(transaction => transaction.upsert(CONVERSATION_SINGLETON_ID, () => defaultConversationNode));
+
+    // DirectLineJS may emit synchronously on subscribe, thus, subscribe after super() returns so "this" is accessible.
+    const handleConnectionStatusChange = (connectionStatus: ConnectionStatus) =>
+      this.#setConversationConnectionStatus(connectionStatus, connection.referenceGrammarId);
+
+    this.#subscription = connection.connectionStatus$.subscribe({
+      complete: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_ENDED),
+      error: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_FAILED_TO_CONNECT),
+      // Unknown connection status are ignored.
+      next: (connectionStatus: number) =>
+        is(connectionStatusSchema, connectionStatus) && handleConnectionStatusChange(connectionStatus)
+    });
   }
 
+  readonly #controller: GraphController;
+
   #subscription: Subscription | undefined;
+
+  #updateConversationNode(updater: (node: ConversationNode) => ConversationNode): void {
+    this.#controller.edit(transaction => {
+      transaction.upsert(CONVERSATION_SINGLETON_ID, node => {
+        if (!node) {
+          throw new Error('botframework-webchat: DirectLineJSGraph must have the default conversation node');
+        }
+
+        const conversationNode = node as unknown as ConversationNode;
+        const nextNode: ConversationNode = updater(conversationNode);
+
+        return nextNode === conversationNode ? conversationNode : parse(conversationNodeSchema, nextNode);
+      });
+    });
+  }
+
+  #setConversationConnectionStatus(connectionStatus: ConnectionStatus, referenceGrammarId: string | undefined): void {
+    return this.#updateConversationNode(node => {
+      // eslint-disable-next-line security/detect-object-injection
+      const [prevConnectionStatus] = node[CONVERSATION_CONNECTION_STATUS_PROPERTY];
+      // eslint-disable-next-line security/detect-object-injection
+      const prevReferenceGrammarId = node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]?.[0];
+
+      if (prevConnectionStatus === connectionStatus && prevReferenceGrammarId === referenceGrammarId) {
+        return node;
+      }
+
+      const { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: _, ...nodeWithoutReferenceGrammarId } = node;
+
+      return {
+        ...nodeWithoutReferenceGrammarId,
+        [CONVERSATION_CONNECTION_STATUS_PROPERTY]:
+          prevConnectionStatus === connectionStatus
+            ? // eslint-disable-next-line security/detect-object-injection
+              node[CONVERSATION_CONNECTION_STATUS_PROPERTY]
+            : Object.freeze([connectionStatus]),
+        ...(referenceGrammarId
+          ? {
+              [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]:
+                prevReferenceGrammarId === referenceGrammarId
+                  ? // eslint-disable-next-line security/detect-object-injection
+                    node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]
+                  : Object.freeze([referenceGrammarId])
+            }
+          : {})
+      };
+    });
+  }
 
   /** Unsubscribes from `connectionStatus$` of the connection. The graph will no longer be updated. */
   close(): void {
