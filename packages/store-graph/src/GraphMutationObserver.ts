@@ -1,7 +1,6 @@
 import { instance, object, optional, parse, pipe, readonly, set, type InferInput } from 'valibot';
 import Graph, { observeGraph } from './Graph.ts';
 import { identifierSchema, type NodeIdentifier } from './node/NodeIdentifier.ts';
-import FrozenSet from './structure/FrozenSet.ts';
 
 type GraphMutationCallback = (affectedNodeIds: ReadonlySet<NodeIdentifier>, observer: GraphMutationObserver) => void;
 
@@ -16,21 +15,13 @@ const graphMutationObserverInitSchema = pipe(
 
 type GraphMutationObserverInit = InferInput<typeof graphMutationObserverInitSchema>;
 
-/** Returns IDs in both sets, iterates the smaller set. */
-function intersect(
-  affectedNodeIds: ReadonlySet<NodeIdentifier>,
-  observedIds: ReadonlySet<NodeIdentifier>
-): FrozenSet<NodeIdentifier> {
-  const [smaller, larger] =
-    affectedNodeIds.size <= observedIds.size ? [affectedNodeIds, observedIds] : [observedIds, affectedNodeIds];
-
-  return new FrozenSet(Array.from(smaller).filter(id => larger.has(id)));
-}
-
 /**
  * Observes changes of one or more graphs, modeled after `MutationObserver`.
  *
  * The callback is called synchronously on every successful commit, after all listeners added via `Graph.subscribe()`.
+ *
+ * Observed identifiers are indexed by the graph, changes to nodes which are not observed are O(1) per affected ID,
+ * regardless of the number of observers. Avoid observing without `identifierList` on a busy graph.
  */
 class GraphMutationObserver {
   constructor(callback: GraphMutationCallback) {
@@ -72,17 +63,11 @@ class GraphMutationObserver {
 
     const { identifierList } = parse(graphMutationObserverInitSchema, init ?? {});
 
-    const observedIds = identifierList && new FrozenSet(identifierList);
-
     this.#unobserveByGraph.get(safeGraph)?.();
 
     this.#unobserveByGraph.set(
       safeGraph,
-      observeGraph(safeGraph, affectedNodeIds => {
-        const ids = observedIds ? intersect(affectedNodeIds, observedIds) : affectedNodeIds;
-
-        ids.size && this.#callback(ids, this);
-      })
+      observeGraph(safeGraph, identifierList, affectedNodeIds => this.#callback(affectedNodeIds, this))
     );
   }
 }

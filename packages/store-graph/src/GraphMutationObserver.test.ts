@@ -261,6 +261,60 @@ scenario(
       );
 
     bdd
+      .given('an observer observing one node in a graph', () =>
+        createObservedGraph({ identifierList: new Set(['_:m-2']) })
+      )
+      .when('a transaction affects more nodes than observed', ({ controller }) =>
+        controller.edit(transaction => {
+          for (let index = 3; index < 10; index++) {
+            const id = `_:m-${index}` as const;
+
+            transaction.upsert(id, () => ({ '@id': id, '@type': new Set(['Message']) }));
+          }
+
+          transaction.upsert('_:m-2', node => ({ ...node!, text: ['Aloha'] }));
+        })
+      )
+      .then('should call with the observed node only', ({ calls }) => expect(calls).toEqual([['_:m-2']]));
+
+    bdd
+      .given('observers with and without identifierList registered in interleaving order', () => {
+        const { controller, graph } = createGraph();
+        const calls: string[] = [];
+
+        new GraphMutationObserver(() => calls.push('1: m-1')).observe(graph, { identifierList: new Set(['_:m-1']) });
+        new GraphMutationObserver(() => calls.push('2: all')).observe(graph);
+        new GraphMutationObserver(() => calls.push('3: m-2')).observe(graph, { identifierList: new Set(['_:m-2']) });
+        new GraphMutationObserver(() => calls.push('4: m-1')).observe(graph, {
+          identifierList: new Set(['_:m-1', 'urn:x-message:1'])
+        });
+
+        return { calls, controller };
+      })
+      .when('a node is upserted', ({ controller }) => updateText(controller, '_:m-1', 'Aloha'))
+      .then('should call interested observers in order of registration', ({ calls }) =>
+        expect(calls).toEqual(['1: m-1', '2: all', '4: m-1'])
+      );
+
+    bdd
+      .given('two observers observing the same identifier', () => {
+        const { controller, graph } = createGraph();
+        const calls: string[] = [];
+        const first = new GraphMutationObserver(() => calls.push('first'));
+
+        first.observe(graph, { identifierList: new Set(['_:m-1']) });
+        new GraphMutationObserver(() => calls.push('second')).observe(graph, { identifierList: new Set(['_:m-1']) });
+
+        return { calls, controller, first };
+      })
+      .when('the first observer disconnects and a node is upserted', ({ controller, first }) => {
+        first.disconnect();
+        first.disconnect();
+        updateText(controller, '_:m-1', 'Aloha');
+      })
+      .then('should still call the second observer', ({ calls }) => expect(calls).toEqual(['second']));
+
+    bdd
       .given('nothing', () => undefined)
       .when('constructed with a non-function callback', () => () => new GraphMutationObserver('abc' as never))
       .then('should throw', (_, construct) => expect(construct).toThrow(TypeError));

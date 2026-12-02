@@ -33,11 +33,16 @@
  * - Adopt then re-read: same as adopt, then the parent is updated again in the same transaction
  * - Mirror churn: after append, the parent is updated with a new child in `hasPart`, then the new child is upserted
  *   with `isPartOf`, repeated multiple times in a single transaction
+ * - Observe every node: after append, every child is observed by its own `GraphMutationObserver`, then a child is
+ *   updated, one transaction per update, only one observer should be called. Observers are indexed by the identifiers
+ *   they observe, if this grows across a row, every observer is likely visited on every commit (e.g. intersecting
+ *   affected IDs with observed IDs per observer)
  *
  * Benchmarks measured per operation (`µs/op`) run `NUM_OPERATIONS` operations, they should stay flat across a row.
  */
 import type { VettedNode } from './node/Node.ts';
 import Graph, { type GraphController } from './Graph.ts';
+import GraphMutationObserver from './GraphMutationObserver.ts';
 
 const NUM_NODES = Object.freeze([1_000, 10_000, 50_000, 100_000]);
 const NUM_OPERATIONS = 100;
@@ -335,6 +340,35 @@ function mirrorChurn(numNodes: number): number {
   return performance.now() - start;
 }
 
+/**
+ * Appends children, observes every child by its own observer, then measures updating a child, one transaction per
+ * update. Only the observer of the updated child should be called.
+ */
+function observeEveryNode(numNodes: number): number {
+  const { controller, graph } = upsertChildren(numNodes, 'append');
+  let numCalls = 0;
+
+  for (let index = 0; index < numNodes; index++) {
+    new GraphMutationObserver(() => numCalls++).observe(graph, { identifierList: new Set([`_:m-${index}`] as const) });
+  }
+
+  const start = performance.now();
+
+  for (let index = 0; index < NUM_OPERATIONS; index++) {
+    const id = `_:m-${Math.floor((index * numNodes) / NUM_OPERATIONS)}` as const;
+
+    controller.edit(transaction => transaction.upsert(id, node => ({ ...node!, text: [`Update ${index}`] })));
+  }
+
+  const duration = performance.now() - start;
+
+  if (numCalls !== NUM_OPERATIONS) {
+    throw new Error(`Expected ${NUM_OPERATIONS} observer calls, got ${numCalls}`);
+  }
+
+  return duration;
+}
+
 function iterate(graph: Graph, numNodes: number): number {
   const start = performance.now();
   let numIterated = 0;
@@ -524,6 +558,14 @@ const BENCHMARKS: readonly Benchmark[] = Object.freeze([
     name: 'Mirror churn',
     numOperations: NUM_OPERATIONS,
     run: mirrorChurn,
+    scale: 1_000,
+    unit: 'µs/op'
+  },
+  {
+    fractionDigits: 2,
+    name: 'Observe every node',
+    numOperations: NUM_OPERATIONS,
+    run: observeEveryNode,
     scale: 1_000,
     unit: 'µs/op'
   }

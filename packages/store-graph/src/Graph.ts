@@ -25,6 +25,8 @@ import createDraftNode from './private/createDraftNode.ts';
 import Draft from './private/Draft.ts';
 import type { DraftNode } from './private/DraftNode.ts';
 import type { FrozenNode } from './private/FrozenNode.ts';
+import callListener from './private/callListener.ts';
+import ObservationIndex from './private/ObservationIndex.ts';
 import FrozenSkipList, { type ReadWriteSkipList } from './structure/FrozenSkipList.ts';
 import { getHasPartIds, getIsPartOfIds } from './private/getPartIds.ts';
 import { getDateCreatedTime, getSortedChildIds } from './private/hiddenNodeState.ts';
@@ -37,11 +39,16 @@ type GraphListener = (affectedNodeIds: ReadonlySet<NodeIdentifier>) => void;
 /**
  * Private channel for `GraphMutationObserver` to observe the graph, it is not exported publicly.
  *
- * Observers are called after all listeners added via `subscribe()`, in the same synchronous job.
+ * Observers are called after all listeners added via `subscribe()`, in the same synchronous job. If `identifierList` is
+ * set, the observer is only called with affected IDs in the list, see `ObservationIndex` for details.
  *
  * @returns A function to stop observing.
  */
-let observeGraph: (graph: Graph, observer: GraphListener) => () => void;
+let observeGraph: (
+  graph: Graph,
+  identifierList: Iterable<NodeIdentifier> | undefined,
+  observer: GraphListener
+) => () => void;
 
 interface GraphSource {
   start(controller: GraphController): void;
@@ -108,17 +115,6 @@ function withoutIds(
   excludedIds: ReadonlySet<NodeIdentifier>
 ): FrozenSet<NodeIdentifier> {
   return excludedIds.size ? new FrozenSet(Array.from(ids).filter(id => !excludedIds.has(id))) : ids;
-}
-
-/** Calls the listener, errors thrown are rethrown asynchronously so other listeners are still called. */
-function callListener(listener: GraphListener, affectedNodeIds: ReadonlySet<NodeIdentifier>): void {
-  try {
-    listener(affectedNodeIds);
-  } catch (error) {
-    queueMicrotask(() => {
-      throw error;
-    });
-  }
 }
 
 const isThenable = is.bind(null, looseObject({ then: function_() }));
@@ -320,7 +316,7 @@ class Graph {
   /** Key is an alternate identifier (in `identifier` property), value is `@id` of the node which has it. */
   #identifierIndex: FrozenMap<NodeIdentifier, NodeIdentifier> = new FrozenMap([], UNORDERED);
   #listeners: Set<GraphListener> = new Set<GraphListener>();
-  #observers: Set<GraphListener> = new Set<GraphListener>();
+  #observationIndex: ObservationIndex = new ObservationIndex();
   #state: FrozenMap<string, FrozenNode> = new FrozenMap([], UNORDERED);
 
   /**
@@ -703,20 +699,11 @@ class Graph {
       callListener(listener, affectedNodeIds);
     }
 
-    // Like `MutationObserver`, observers added or removed while notifying are not called.
-    for (const observer of Array.from(this.#observers)) {
-      this.#observers.has(observer) && callListener(observer, affectedNodeIds);
-    }
+    this.#observationIndex.notify(affectedNodeIds);
   }
 
   static {
-    observeGraph = (graph, observer) => {
-      graph.#observers.add(observer);
-
-      return () => {
-        graph.#observers.delete(observer);
-      };
-    };
+    observeGraph = (graph, identifierList, observer) => graph.#observationIndex.add(identifierList, observer);
   }
 
   /**
