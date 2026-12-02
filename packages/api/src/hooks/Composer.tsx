@@ -1,3 +1,4 @@
+import { Graph2Provider } from '@msinternal/botframework-webchat-api-graph';
 import { PolymiddlewareComposer, type Polymiddleware } from '@msinternal/botframework-webchat-api-middleware';
 import {
   type LegacyActivityMiddleware,
@@ -875,11 +876,13 @@ const Composer = ({ internalRenderErrorBox, onTelemetry, ponyfill, styleOptions,
     !!internalRenderErrorBox && internalRenderErrorBox({ error, type: 'uncaught exception' })
   ) : (
     <ErrorBoundary onError={handleError}>
-      <PonyfillComposer ponyfill={ponyfill}>
-        <StyleOptionsComposer styleOptions={styleOptions}>
-          <ComposerWithStore onTelemetry={onTelemetry} {...props} />
-        </StyleOptionsComposer>
-      </PonyfillComposer>
+      <Graph2Provider directLineJSConnection={props.directLine}>
+        <PonyfillComposer ponyfill={ponyfill}>
+          <StyleOptionsComposer styleOptions={styleOptions}>
+            <ComposerWithStore onTelemetry={onTelemetry} {...props} />
+          </StyleOptionsComposer>
+        </PonyfillComposer>
+      </Graph2Provider>
     </ErrorBoundary>
   );
 };

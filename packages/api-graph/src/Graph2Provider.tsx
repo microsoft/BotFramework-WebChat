@@ -1,5 +1,5 @@
 import { reactNode, validateProps, type InferReactProps } from '@msinternal/botframework-webchat-react-valibot';
-import { DirectLineJSGraph } from 'botframework-webchat-store';
+import { DirectLineJSGraph } from '@msinternal/botframework-webchat-store';
 import React, { memo, useMemo } from 'react';
 import { object, optional, pipe, readonly, unknown } from 'valibot';
 import Graph2Context from './Graph2Context.ts';

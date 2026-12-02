@@ -1,8 +1,9 @@
 {
-  "name": "botframework-webchat-store",
+  "name": "@msinternal/botframework-webchat-store",
   "version": "0.0.0-0",
   "description": "",
   "license": "MIT",
+  "private": true,
   "author": "",
   "exports": {
     ".": {
@@ -17,10 +18,7 @@
     }
   },
   "scripts": {
-    "build": "npm run --if-present build:pre && npm run build:run && npm run --if-present build:post",
-    "build:post": "npm run build:post:dtsroll && npm run build:post:validate:dts",
-    "build:post:dtsroll": "dtsroll ./dist/*.d.* && sed -E -i 's/^([[:space:]]*export[[:space:]]+)type[[:space:]]+(\\{[[:space:]]+type[[:space:]]+)/\\1\\2/' ./dist/*.d.ts",
-    "build:post:validate:dts": "vg ast-check dist-types ./dist/*.d.*",
+    "build": "npm run --if-present build:pre && npm run build:run",
     "build:pre": "npm run build:pre:local-dependencies",
     "build:pre:local-dependencies": "../../scripts/npm/build-local-dependencies.sh",
     "build:run": "tsdown",

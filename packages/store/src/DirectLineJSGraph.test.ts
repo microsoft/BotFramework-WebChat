@@ -329,6 +329,24 @@ scenario(
       );
 
     bdd
+      .given('a connection without "referenceGrammarId" property, like DirectLineJS before receiving one', () => {
+        const { connection, next } = createConnectionFacility();
+
+        return { connection: Object.freeze({ connectionStatus$: connection.connectionStatus$ }), next };
+      })
+      .when('DirectLineJSGraph is constructed and subscribed', ({ connection, next }) => {
+        // @ts-expect-error Testing connection without "referenceGrammarId" property.
+        const graph = new DirectLineJSGraph(connection);
+
+        graph.subscribe(NodeTest.mock.fn());
+        next(2);
+
+        return graph;
+      })
+      .then('connectionStatus should be 2 (Online)', (_, graph) => expect(getConnectionStatus(graph)).toEqual([2]))
+      .and('should not have referenceGrammarId', (_, graph) => expect(getReferenceGrammarId(graph)).toBeUndefined());
+
+    bdd
       .given('an invalid connection', () => ({}))
       .when('DirectLineJSGraph is constructed', connection => {
         try {

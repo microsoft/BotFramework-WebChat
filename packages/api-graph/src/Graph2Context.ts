@@ -1,4 +1,4 @@
-import type { DirectLineJSGraph } from 'botframework-webchat-store';
+import type { DirectLineJSGraph } from '@msinternal/botframework-webchat-store';
 import { createContext } from 'react';
 
 type Graph2ContextType = {
