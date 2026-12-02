@@ -71,7 +71,8 @@ module.exports = {
     '<rootDir>/core/__tests__/types/__typescript__/',
     '<rootDir>/directlinespeech/__tests__/utilities/',
     '<rootDir>/playground/',
-    '<rootDir>/store/'
+    '<rootDir>/store/',
+    '<rootDir>/store-graph/'
   ],
   transform: {
     '\\.m?[jt]sx?$': [
