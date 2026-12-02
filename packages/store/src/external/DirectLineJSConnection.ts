@@ -1,4 +1,4 @@
-import type { SubscriberFunction } from 'iter-fest';
+import type { Observer, Subscription } from 'iter-fest';
 import { function_, looseObject, optional, string } from 'valibot';
 
 /** Values of `ConnectionStatus` enum in DirectLineJS. */
@@ -13,7 +13,7 @@ const directLineJSConnectionSchema = looseObject({
 /** Subset of DirectLineJS connection used by `DirectLineJSGraph`, validated at runtime. */
 type DirectLineJSConnection = {
   readonly connectionStatus$: {
-    subscribe: SubscriberFunction<number>;
+    subscribe(observer: Observer<number>): Subscription;
   };
 
   get referenceGrammarId(): string | undefined;

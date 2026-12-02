@@ -1,4 +1,5 @@
 import { Graph, type GraphController } from '@msinternal/botframework-webchat-store-graph';
+import type { Subscription } from 'iter-fest';
 import { is, parse } from 'valibot';
 import {
   DIRECTLINEJS_CONNECTION_STATUS_ENDED,
@@ -21,6 +22,7 @@ class DirectLineJSGraph extends Graph {
     }
 
     let startController: GraphController | undefined;
+    let startSubscription: Subscription | undefined;
 
     super({
       start: controller => {
@@ -31,7 +33,7 @@ class DirectLineJSGraph extends Graph {
         const handleConnectionStatusChange = (connectionStatus: ConnectionStatus) =>
           this.#setConversationConnectionStatus(connectionStatus, connection.referenceGrammarId);
 
-        connection.connectionStatus$.subscribe({
+        startSubscription = connection.connectionStatus$.subscribe({
           complete: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_ENDED),
           error: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_FAILED_TO_CONNECT),
           // Unknown connection status are ignored.
@@ -46,9 +48,17 @@ class DirectLineJSGraph extends Graph {
     }
 
     this.#controller = startController;
+    this.#subscription = startSubscription;
   }
 
   #controller: GraphController = undefined as any;
+  #subscription: Subscription | undefined;
+
+  /** Unsubscribes from `connectionStatus$` of the connection. The graph will no longer be updated. */
+  close(): void {
+    this.#subscription?.unsubscribe();
+    this.#subscription = undefined;
+  }
 
   getConversationNode(): ConversationNode {
     const conversationNode = this.queryByIdentifier(CONVERSATION_SINGLETON_ID);

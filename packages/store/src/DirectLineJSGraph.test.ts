@@ -40,6 +40,7 @@ function createConnectionFacility() {
     }),
     complete: () => observers.forEach(observer => observer.complete?.()),
     error: (error: unknown) => observers.forEach(observer => observer.error?.(error)),
+    getNumObservers: () => observers.size,
     next: (value: number) => observers.forEach(observer => observer.next?.(value)),
     setReferenceGrammarId: (value: string | undefined) => {
       referenceGrammarId = value;
@@ -345,6 +346,39 @@ scenario(
       })
       .then('connectionStatus should be 2 (Online)', (_, graph) => expect(getConnectionStatus(graph)).toEqual([2]))
       .and('should not have referenceGrammarId', (_, graph) => expect(getReferenceGrammarId(graph)).toBeUndefined());
+
+    bdd
+      .given('a DirectLineJSGraph with a connection which is online', () => {
+        const facility = createConnectionFacility();
+        const graph = new DirectLineJSGraph(facility.connection);
+
+        facility.next(2);
+        graph.subscribe(NodeTest.mock.fn());
+
+        return Object.freeze({ ...facility, graph });
+      })
+      .when('close() is called', ({ graph }) => graph.close())
+      .then('should return undefined', (_, result) => expect(result).toBeUndefined())
+      .and('should unsubscribe from connectionStatus$', ({ getNumObservers }) => expect(getNumObservers()).toBe(0))
+      .and('should keep the last connectionStatus', ({ graph }) => expect(getConnectionStatus(graph)).toEqual([2]))
+      .when('connection status changed to FailedToConnect', ({ next }) => next(4))
+      .then('should not update connectionStatus', ({ graph }) => expect(getConnectionStatus(graph)).toEqual([2]))
+      .when('close() is called again', ({ graph }) => graph.close())
+      .then('should not throw', (_, result) => expect(result).toBeUndefined());
+
+    bdd
+      .given('a DirectLineJSGraph', () => {
+        const facility = createConnectionFacility();
+
+        return Object.freeze({ ...facility, graph: new DirectLineJSGraph(facility.connection) });
+      })
+      .when('the connection status observable completed after close()', ({ complete, graph }) => {
+        graph.close();
+        complete();
+      })
+      .then('should keep connectionStatus as 0 (Uninitialized)', ({ graph }) =>
+        expect(getConnectionStatus(graph)).toEqual([0])
+      );
 
     bdd
       .given('an invalid connection', () => ({}))
