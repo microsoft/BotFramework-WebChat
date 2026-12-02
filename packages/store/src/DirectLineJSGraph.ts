@@ -1,8 +1,8 @@
 import { Graph, type GraphController } from '@msinternal/botframework-webchat-store-graph';
 import { is, parse } from 'valibot';
 import {
-  DIRECTLINEJS_CONNECTION_STATUS_CONNECTING,
-  DIRECTLINEJS_CONNECTION_STATUS_ONLINE,
+  DIRECTLINEJS_CONNECTION_STATUS_ERROR,
+  DIRECTLINEJS_CONNECTION_STATUS_IDLE,
   directLineJSConnectionSchema,
   type DirectLineJSConnection
 } from './external/DirectLineJSConnection.ts';
@@ -32,16 +32,9 @@ class DirectLineJSGraph extends Graph {
           this.#setConversationConnectionStatus(connectionStatus, connection.referenceGrammarId);
 
         connection.connectionStatus$.subscribe({
-          complete: () => handleConnectionStatusChange(false),
-          error: () => handleConnectionStatusChange(false),
-          next: (connectionStatus: number) =>
-            handleConnectionStatusChange(
-              connectionStatus === DIRECTLINEJS_CONNECTION_STATUS_ONLINE
-                ? true
-                : connectionStatus === DIRECTLINEJS_CONNECTION_STATUS_CONNECTING
-                  ? 'connecting'
-                  : false
-            )
+          complete: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_IDLE),
+          error: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_ERROR),
+          next: (connectionStatus: number) => handleConnectionStatusChange(connectionStatus as ConnectionStatus)
         });
       }
     });
@@ -65,6 +58,34 @@ class DirectLineJSGraph extends Graph {
     return conversationNode as unknown as ConversationNode;
   }
 
+  #setConversationConnectionStatus(connectionStatus: ConnectionStatus, referenceGrammarId: string | undefined): void {
+    return this.#updateConversationNode(node => {
+      // eslint-disable-next-line security/detect-object-injection
+      const [prevConnectionStatus] = node[CONVERSATION_CONNECTION_STATUS_PROPERTY];
+      // eslint-disable-next-line security/detect-object-injection
+      const prevReferenceGrammarId = node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]?.[0];
+
+      if (prevConnectionStatus === connectionStatus && prevReferenceGrammarId === referenceGrammarId) {
+        return node;
+      }
+
+      return {
+        ...node,
+        [CONVERSATION_CONNECTION_STATUS_PROPERTY]:
+          prevConnectionStatus === connectionStatus
+            ? // eslint-disable-next-line security/detect-object-injection
+              node[CONVERSATION_CONNECTION_STATUS_PROPERTY]
+            : Object.freeze([connectionStatus]),
+        ...(prevReferenceGrammarId === referenceGrammarId
+          ? // eslint-disable-next-line security/detect-object-injection
+            node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]
+          : referenceGrammarId
+            ? { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: Object.freeze([referenceGrammarId]) }
+            : {})
+      };
+    });
+  }
+
   #updateConversationNode(updater: (node: ConversationNode) => ConversationNode) {
     this.#controller.edit(transaction => {
       transaction.upsert(CONVERSATION_SINGLETON_ID, node => {
@@ -77,29 +98,6 @@ class DirectLineJSGraph extends Graph {
 
         return nextNode === conversationNode ? conversationNode : parse(conversationNodeSchema, nextNode);
       });
-    });
-  }
-
-  #setConversationConnectionStatus(connectionStatus: ConnectionStatus, referenceGrammarId: string | undefined): void {
-    return this.#updateConversationNode(node => {
-      // eslint-disable-next-line security/detect-object-injection
-      const [prevConnectionStatus] = node[CONVERSATION_CONNECTION_STATUS_PROPERTY];
-      // eslint-disable-next-line security/detect-object-injection
-      const prevReferenceGrammarId = node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]?.[0];
-
-      if (prevConnectionStatus === connectionStatus && prevReferenceGrammarId === referenceGrammarId) {
-        return node;
-      }
-
-      const { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: _, ...nodeWithoutReferenceGrammarId } = node;
-
-      return {
-        ...nodeWithoutReferenceGrammarId,
-        [CONVERSATION_CONNECTION_STATUS_PROPERTY]: Object.freeze([connectionStatus]),
-        ...(referenceGrammarId
-          ? { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: Object.freeze([referenceGrammarId]) }
-          : {})
-      };
     });
   }
 }

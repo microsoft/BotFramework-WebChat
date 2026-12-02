@@ -1,6 +1,7 @@
-import { boolean, literal, union, type InferOutput } from 'valibot';
+import { picklist, type InferOutput } from 'valibot';
 
-const connectionStatusSchema = union([boolean(), literal('connecting')]);
+// eslint-disable-next-line no-magic-numbers
+const connectionStatusSchema = picklist([0, 1, 2, 3, 4]);
 
 type ConnectionStatus = InferOutput<typeof connectionStatusSchema>;
 
