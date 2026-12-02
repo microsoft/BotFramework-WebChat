@@ -28,3 +28,4 @@ const Graph2Provider = (props: Graph2ProviderProps) => {
 Graph2Provider.displayName = 'Graph2Provider';
 
 export default memo(Graph2Provider);
+export { type Graph2ProviderProps };
