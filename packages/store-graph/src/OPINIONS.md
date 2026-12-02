@@ -24,6 +24,9 @@ The new design is distributed, transactional (consistent without locking), and h
    - Schema.org is huge spec, we prefer "assume validated by writer" and "assume reader will validate and drop invalid"
 - Synchronous transactional edit and one session at a time
 - Updaters must be pure functions of the node they receive, calling transaction methods (`upsert()`/`delete()`) inside them is not allowed (for now)
+- Updater returning the same instance of the node it received (i.e. `node => node`) is no edit, if the node was not changed in the same transaction
+   - When inserting, the updater receives `undefined` and must return a node, returning `undefined` will throw
+   - Node changed in the same transaction is writable and could be modified in place, returning the same instance is still an edit
 - Always plural: singular value is stored in single-item array
 - `hasPart` and `isPartOf` must be always inverse of other, validate on commit, offer helper to fix them
 - Every node must have a single and unique `@id`, no multiple `@id`

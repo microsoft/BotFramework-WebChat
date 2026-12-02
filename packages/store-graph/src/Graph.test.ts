@@ -150,6 +150,51 @@ scenario(
       .and('should keep the original node', ({ graph }) =>
         expect(graph.getSnapshot().get('_:m-1')).toHaveProperty('text', ['Hello'])
       );
+
+    bdd
+      .given('a graph with a node and a listener', () => {
+        const { controller, graph } = createGraphWithNodes();
+        const affectedNodeIdsList: string[][] = [];
+
+        graph.subscribe(affectedNodeIds => affectedNodeIdsList.push(Array.from(affectedNodeIds)));
+
+        return { affectedNodeIdsList, controller, graph };
+      })
+      .when('the updater returns the same instance of the node', ({ controller, graph }) => {
+        const snapshot = graph.getSnapshot();
+
+        controller.edit(transaction => transaction.upsert('_:m-1', node => node!));
+
+        return snapshot;
+      })
+      .then('should not modify any nodes', ({ graph }, snapshot) =>
+        expect(getChangedNodeIds(snapshot, graph.getSnapshot())).toEqual([])
+      )
+      .and('should keep the same snapshot', ({ graph }, snapshot) => expect(graph.getSnapshot()).toBe(snapshot))
+      .and('should not notify listeners', ({ affectedNodeIdsList }) => expect(affectedNodeIdsList).toEqual([]));
+
+    bdd
+      .given('a graph with a node', () => createGraphWithNodes())
+      .when('the updater returns the same instance of the node, then the parent drops it', ({ controller }) =>
+        controller.edit(transaction => {
+          transaction.upsert('_:m-1', node => node!);
+          transaction.upsert('_:conversation', node => ({ ...node!, hasPart: new Set([{ '@id': '_:m-2' }]) }));
+        })
+      )
+      .then('should auto-fix isPartOf of the untouched node', ({ graph }) =>
+        expect(graph.getSnapshot().get('_:m-1')).not.toHaveProperty('isPartOf')
+      );
+
+    bdd
+      .given('an empty graph', () => createGraph())
+      .when('the updater returns undefined on insert', ({ controller }) =>
+        catchError(() =>
+          // `node!` makes TypeScript happy, at runtime, the updater returns `undefined`.
+          controller.edit(transaction => transaction.upsert('_:m-1', node => node!))
+        )
+      )
+      .then('should throw', (_, error) => expect(error).toEqual(expect.any(Error)))
+      .and('should not add the node', ({ graph }) => expect(graph.getSnapshot().has('_:m-1')).toBe(false));
   },
   NodeTest
 );
