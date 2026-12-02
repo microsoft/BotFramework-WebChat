@@ -3,6 +3,7 @@ import { DirectLineJSGraph } from '@msinternal/botframework-webchat-store';
 import React, { memo, useEffect, useMemo } from 'react';
 import { is, object, optional, pipe, readonly, unknown } from 'valibot';
 import Graph2Context from './Graph2Context.ts';
+import getConnectivityStatusStore from './private/getConnectivityStatusStore.ts';
 
 const graph2ProviderPropsSchema = pipe(
   object({
@@ -34,6 +35,9 @@ function getOrCreateGraph(connection: unknown): DirectLineJSGraph {
   const graph = new DirectLineJSGraph(connection as any);
 
   graphByConnection.set(connection as object, graph);
+
+  // Connectivity status depends on history, start tracking as soon as the graph is created.
+  getConnectivityStatusStore(graph);
 
   return graph;
 }
