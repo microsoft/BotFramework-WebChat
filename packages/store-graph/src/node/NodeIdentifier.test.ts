@@ -2,7 +2,7 @@ import { scenario } from '@testduet/given-when-then';
 import { expect } from 'expect';
 import NodeTest from 'node:test';
 import { safeParse } from 'valibot';
-import { identifierSchema } from './NodeIdentifier.ts';
+import { nodeIdentifierSchema } from './NodeIdentifier.ts';
 
 type URLStatics = { readonly canParse: typeof URL.canParse; readonly parse: typeof URL.parse };
 
@@ -46,7 +46,7 @@ scenario(
         ['an IRI of https://', () => 'https://example.com/m-1'],
         ['an IRI of urn:', () => 'urn:com:example:m-1']
       ])
-      .when('parsed', value => safeParse(identifierSchema, value))
+      .when('parsed', value => safeParse(nodeIdentifierSchema, value))
       .then('should succeed', (_, result) => expect(result.success).toBe(true))
       .and('should return the identifier as-is', (value, result) => expect(result.output).toBe(value));
 
@@ -62,7 +62,7 @@ scenario(
         ['an invalid IRI', () => 'https://example .com/'],
         ['an URN without path', () => 'urn:']
       ])
-      .when('parsed', value => safeParse(identifierSchema, value))
+      .when('parsed', value => safeParse(nodeIdentifierSchema, value))
       .then('should fail', (_, result) => expect(result.success).toBe(false))
       .and('should have the error message', (_, result) =>
         expect(result.issues?.map(({ message }) => message)).toEqual([

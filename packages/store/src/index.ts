@@ -1,5 +1,1 @@
-export {
-  default as DirectLineJSGraph,
-  type ConnectionStatus,
-  type DirectLineJSConnection
-} from './DirectLineJSGraph.ts';
+export { default as DirectLineJSGraph, type DirectLineJSConnection } from './DirectLineJSGraph.ts';

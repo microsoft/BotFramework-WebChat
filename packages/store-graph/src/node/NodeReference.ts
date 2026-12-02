@@ -1,9 +1,9 @@
 import type { Exact } from 'type-fest';
 import { pipe, readonly, strictObject, type InferOutput } from 'valibot';
-import { identifierSchema, type NodeIdentifier } from './NodeIdentifier.ts';
+import { nodeIdentifierSchema, type NodeIdentifier } from './NodeIdentifier.ts';
 
 const nodeReferenceSchema = pipe(
-  strictObject({ '@id': identifierSchema }, 'Node reference must not contains any properties'),
+  strictObject({ '@id': nodeIdentifierSchema }, 'Node reference must not contains any properties'),
   readonly()
 );
 

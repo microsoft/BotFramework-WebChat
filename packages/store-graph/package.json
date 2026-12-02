@@ -15,6 +15,16 @@
         "types": "./dist/botframework-webchat-store-graph.d.ts",
         "default": "./dist/botframework-webchat-store-graph.js"
       }
+    },
+    "./valibot.js": {
+      "import": {
+        "types": "./dist/botframework-webchat-store-graph-valibot.d.mts",
+        "default": "./dist/botframework-webchat-store-graph-valibot.mjs"
+      },
+      "require": {
+        "types": "./dist/botframework-webchat-store-graph-valibot.d.ts",
+        "default": "./dist/botframework-webchat-store-graph-valibot.js"
+      }
     }
   },
   "scripts": {

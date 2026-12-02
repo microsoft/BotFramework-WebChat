@@ -11,7 +11,7 @@ import {
   undefined_,
   type InferOutput
 } from 'valibot';
-import { identifierSchema } from './NodeIdentifier.ts';
+import { nodeIdentifierSchema } from './NodeIdentifier.ts';
 import { nodeReferenceSchema } from './NodeReference.ts';
 import { propertyValueSchema, type PropertyValue } from './PropertyValue.ts';
 
@@ -19,7 +19,7 @@ const namedPropertiesSchema = object({
   // OPINION: For simplification, we assume all types/properties is based on https://schema.org unless specified.
   '@context': optional(undefined_('Does not support @context')),
   // OPINION: Each node can has a single ID only.
-  '@id': identifierSchema,
+  '@id': nodeIdentifierSchema,
   '@type': pipe(set(string()), minSize(1, 'Node must have at least one @type'), readonly()),
   // OPINION: dateCreated must be an ISO timestamp string with time zone and not in a set/array.
   dateCreated: optional(
@@ -32,7 +32,7 @@ const namedPropertiesSchema = object({
   hasPart: optional(pipe(set(nodeReferenceSchema), readonly())),
   // OPINION: Alternate (secondary) identifiers, zero-to-many, must not contain the primary `@id`.
   //          They are only used by `queryByIdentifier()`, they do not participate in `hasPart`/`isPartOf`.
-  identifier: optional(pipe(set(identifierSchema), readonly())),
+  identifier: optional(pipe(set(nodeIdentifierSchema), readonly())),
   isPartOf: optional(pipe(set(nodeReferenceSchema), readonly()))
 });
 

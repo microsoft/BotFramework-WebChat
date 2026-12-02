@@ -11,7 +11,7 @@ type Observer = {
   readonly next?: ((value: number) => void) | undefined;
 };
 
-function createConnection() {
+function createConnectionFacility() {
   const observers = new Set<Observer>();
 
   return Object.freeze({
@@ -20,7 +20,17 @@ function createConnection() {
         subscribe(observer: Observer) {
           observers.add(observer);
 
-          return Object.freeze({ unsubscribe: () => observers.delete(observer) });
+          let subscriptionClosed = false;
+
+          return Object.freeze({
+            get closed() {
+              return subscriptionClosed;
+            },
+            unsubscribe: () => {
+              observers.delete(observer);
+              subscriptionClosed = true;
+            }
+          });
         }
       })
     }),
@@ -30,20 +40,20 @@ function createConnection() {
 }
 
 function getConnectionStatus(graph: DirectLineJSGraph): unknown {
-  return graph.getSnapshot().get('_:conversation')?.['urn:microsoft:botframework:webchat:connectionStatus'];
+  return graph.getSnapshot().get('_:conversation')?.['urn:microsoft:botFramework:webChat:connectionStatus'];
 }
 
 scenario(
   'DirectLineJSGraph',
   bdd => {
     bdd
-      .given('a DirectLineJS connection', () => createConnection())
+      .given('a DirectLineJS connection', () => createConnectionFacility())
       .when('DirectLineJSGraph is constructed', ({ connection }) => new DirectLineJSGraph(connection))
       .then('should have a Conversation node', (_, graph) =>
         expect(graph.getSnapshot().get('_:conversation')).toEqual({
           '@id': '_:conversation',
           '@type': new Set(['Conversation']),
-          'urn:microsoft:botframework:webchat:connectionStatus': [false]
+          'urn:microsoft:botFramework:webChat:connectionStatus': [false]
         })
       )
       .when('connection status changed to Connecting', ({ next }, graph) => {
@@ -69,12 +79,12 @@ scenario(
 
     bdd
       .given('a DirectLineJS connection which is online', () => {
-        const connection = createConnection();
-        const graph = new DirectLineJSGraph(connection.connection);
+        const facility = createConnectionFacility();
+        const graph = new DirectLineJSGraph(facility.connection);
 
-        connection.next(2);
+        facility.next(2);
 
-        return Object.freeze({ ...connection, graph });
+        return Object.freeze({ ...facility, graph });
       })
       .when('the connection status observable completed', ({ complete, graph }) => {
         complete();
@@ -85,13 +95,13 @@ scenario(
 
     bdd
       .given('a subscribed DirectLineJSGraph', () => {
-        const connection = createConnection();
-        const graph = new DirectLineJSGraph(connection.connection);
+        const facility = createConnectionFacility();
+        const graph = new DirectLineJSGraph(facility.connection);
         const listener = NodeTest.mock.fn();
 
         graph.subscribe(listener);
 
-        return Object.freeze({ ...connection, listener });
+        return Object.freeze({ ...facility, listener });
       })
       .when('connection status changed to Uninitialized', ({ listener, next }) => {
         next(0);

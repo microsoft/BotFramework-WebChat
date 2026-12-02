@@ -1,7 +1,7 @@
 import { is, pipe, rawTransform, readonly, safeParse, unknown, type GenericSchema, type InferOutput } from 'valibot';
 import { type JSONLiteral } from './JSONLiteral.ts';
 import { jsonValueSchema } from './JSONValue.ts';
-import { identifierSchema } from './NodeIdentifier.ts';
+import { nodeIdentifierSchema } from './NodeIdentifier.ts';
 import { type nodeReferenceSchema } from './NodeReference.ts';
 
 type PropertyValueItem = boolean | number | string | InferOutput<typeof nodeReferenceSchema> | JSONLiteral;
@@ -31,7 +31,7 @@ function convertItem(item: unknown, addIssue: (message: string) => void): Proper
     if ('@id' in item && hasOnlyKeys(item, ['@id'])) {
       const id = item['@id'];
 
-      if (is(identifierSchema, id)) {
+      if (is(nodeIdentifierSchema, id)) {
         return { '@id': id };
       }
     } else if (

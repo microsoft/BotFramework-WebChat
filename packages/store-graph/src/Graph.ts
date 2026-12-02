@@ -18,18 +18,18 @@ import assertNoPendingParts from './assertion/assertNoPendingParts.ts';
 import assertNotSelfPart from './assertion/assertNotSelfPart.ts';
 import assertReferencedNodesInGraph from './assertion/assertReferencedNodesInGraph.ts';
 import type { Node, VettedNode } from './node/Node.ts';
-import { identifierSchema, type NodeIdentifier } from './node/NodeIdentifier.ts';
-import FrozenMap, { type ReadWriteMap } from './structure/FrozenMap.ts';
-import FrozenSet, { type ReadWriteSet } from './structure/FrozenSet.ts';
+import { nodeIdentifierSchema, type NodeIdentifier } from './node/NodeIdentifier.ts';
 import createDraftNode from './private/createDraftNode.ts';
 import Draft from './private/Draft.ts';
 import type { DraftNode } from './private/DraftNode.ts';
 import type { FrozenNode } from './private/FrozenNode.ts';
-import FrozenSkipList, { type ReadWriteSkipList } from './structure/FrozenSkipList.ts';
 import { getHasPartIds, getIsPartOfIds } from './private/getPartIds.ts';
 import { getDateCreatedTime, getSortedChildIds } from './private/hiddenNodeState.ts';
 import { updateIdentifierIndex } from './private/identifierIndex.ts';
 import { insertSortedChild, removeSortedChild } from './private/sortedChildIds.ts';
+import FrozenMap, { type ReadWriteMap } from './structure/FrozenMap.ts';
+import FrozenSet, { type ReadWriteSet } from './structure/FrozenSet.ts';
+import FrozenSkipList, { type ReadWriteSkipList } from './structure/FrozenSkipList.ts';
 import type { VersionedStorageInit } from './structure/VersionedStorage.ts';
 
 type GraphListener = (affectedNodeIds: ReadonlySet<NodeIdentifier>) => void;
@@ -487,7 +487,7 @@ class Graph {
             assertNotEnded();
             assertNotUpdating('delete');
 
-            const safeId = parse(identifierSchema, id);
+            const safeId = parse(nodeIdentifierSchema, id);
             const existed = nextStateReader.has(safeId);
 
             for (const parentId of nextStateReader.getPartOfIds(safeId)) {
@@ -539,7 +539,7 @@ class Graph {
             assertNotEnded();
             assertNotUpdating('upsert');
 
-            const safeId = parse(identifierSchema, id);
+            const safeId = parse(nodeIdentifierSchema, id);
 
             if (typeof updater !== 'function') {
               throw new TypeError('updater must be a function');
@@ -733,7 +733,7 @@ class Graph {
    * subsequent commits.
    */
   getSortedParts(id: NodeIdentifier, init: GetSortedPartsInit): Iterable<VettedNode> {
-    const safeId = parse(identifierSchema, id);
+    const safeId = parse(nodeIdentifierSchema, id);
 
     const { order } = parse(getSortedPartsInitSchema, init);
 
@@ -759,7 +759,7 @@ class Graph {
    * This is O(1) regardless of the size of the graph.
    */
   queryByIdentifier(identifier: NodeIdentifier): VettedNode | undefined {
-    const safeIdentifier = parse(identifierSchema, identifier);
+    const safeIdentifier = parse(nodeIdentifierSchema, identifier);
 
     const state = this.#state;
     const id = state.has(safeIdentifier) ? safeIdentifier : this.#identifierIndex.get(safeIdentifier);
@@ -786,4 +786,4 @@ class Graph {
 }
 
 export default Graph;
-export type { GetSortedPartsInit, GraphListener, GraphSource, GraphController, GraphTransaction };
+export type { GetSortedPartsInit, GraphController, GraphListener, GraphSource, GraphTransaction };

@@ -33,7 +33,7 @@ function canParseURL(value: string): boolean {
  *
  * @see {@link https://www.w3.org/TR/json-ld11/#node-identifiers JSON-LD 1.1: Node Identifiers}
  */
-const identifierSchema = custom<BlankNodeIdentifier | `https://${string}` | `urn:${string}`>(
+const nodeIdentifierSchema = custom<BlankNodeIdentifier | `https://${string}` | `urn:${string}`>(
   value =>
     typeof value === 'string' &&
     (value.startsWith('_:') ||
@@ -42,6 +42,6 @@ const identifierSchema = custom<BlankNodeIdentifier | `https://${string}` | `urn
   '@id is required and must be an IRI or blank node identifier'
 );
 
-type NodeIdentifier = InferOutput<typeof identifierSchema>;
+type NodeIdentifier = InferOutput<typeof nodeIdentifierSchema>;
 
-export { identifierSchema, type NodeIdentifier };
+export { nodeIdentifierSchema, type NodeIdentifier };
