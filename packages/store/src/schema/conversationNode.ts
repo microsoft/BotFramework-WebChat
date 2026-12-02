@@ -33,13 +33,7 @@ const conversationNodeSchema = strictObject({
   hasPart: optional(pipe(set(nodeReferenceSchema), readonly())),
   identifier: optional(pipe(set(nodeIdentifierSchema), readonly())),
   isPartOf: optional(pipe(set(nodeReferenceSchema), readonly())),
-  /**
-   * Connection health of the conversation:
-   *
-   * - `false` if the connection is not established, or being disconnected
-   * - `true` if the connection is healthy
-   * - `"connecting"` if it is connecting or reconnecting
-   */
+  /** Connection status of the conversation, same as `ConnectionStatus` enum in DirectLineJS. */
   [CONVERSATION_CONNECTION_STATUS_PROPERTY]: pipe(tuple([connectionStatusSchema]), readonly()),
   [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: pipe(exactOptional(pipe(tuple([string()]), readonly())), readonly())
 });
@@ -49,7 +43,7 @@ const defaultConversationNode = parse(
   parse(nodeSchema, {
     '@id': CONVERSATION_SINGLETON_ID,
     '@type': new Set(['Conversation']),
-    [CONVERSATION_CONNECTION_STATUS_PROPERTY]: [false]
+    [CONVERSATION_CONNECTION_STATUS_PROPERTY]: [0]
   })
 ) satisfies ConversationNode;
 

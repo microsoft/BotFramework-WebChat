@@ -1,12 +1,12 @@
 import { Graph, type GraphController } from '@msinternal/botframework-webchat-store-graph';
 import { is, parse } from 'valibot';
 import {
-  DIRECTLINEJS_CONNECTION_STATUS_ERROR,
-  DIRECTLINEJS_CONNECTION_STATUS_IDLE,
+  DIRECTLINEJS_CONNECTION_STATUS_ENDED,
+  DIRECTLINEJS_CONNECTION_STATUS_FAILED_TO_CONNECT,
   directLineJSConnectionSchema,
   type DirectLineJSConnection
 } from './external/DirectLineJSConnection.ts';
-import type { ConnectionStatus } from './schema/connectionStatus.ts';
+import { connectionStatusSchema, type ConnectionStatus } from './schema/connectionStatus.ts';
 import { conversationNodeSchema, defaultConversationNode, type ConversationNode } from './schema/conversationNode.ts';
 import {
   CONVERSATION_CONNECTION_STATUS_PROPERTY,
@@ -32,9 +32,11 @@ class DirectLineJSGraph extends Graph {
           this.#setConversationConnectionStatus(connectionStatus, connection.referenceGrammarId);
 
         connection.connectionStatus$.subscribe({
-          complete: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_IDLE),
-          error: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_ERROR),
-          next: (connectionStatus: number) => handleConnectionStatusChange(connectionStatus as ConnectionStatus)
+          complete: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_ENDED),
+          error: () => handleConnectionStatusChange(DIRECTLINEJS_CONNECTION_STATUS_FAILED_TO_CONNECT),
+          // Unknown connection status are ignored.
+          next: (connectionStatus: number) =>
+            is(connectionStatusSchema, connectionStatus) && handleConnectionStatusChange(connectionStatus)
         });
       }
     });
@@ -69,19 +71,24 @@ class DirectLineJSGraph extends Graph {
         return node;
       }
 
+      const { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: _, ...nodeWithoutReferenceGrammarId } = node;
+
       return {
-        ...node,
+        ...nodeWithoutReferenceGrammarId,
         [CONVERSATION_CONNECTION_STATUS_PROPERTY]:
           prevConnectionStatus === connectionStatus
             ? // eslint-disable-next-line security/detect-object-injection
               node[CONVERSATION_CONNECTION_STATUS_PROPERTY]
             : Object.freeze([connectionStatus]),
-        ...(prevReferenceGrammarId === referenceGrammarId
-          ? // eslint-disable-next-line security/detect-object-injection
-            node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]
-          : referenceGrammarId
-            ? { [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]: Object.freeze([referenceGrammarId]) }
-            : {})
+        ...(referenceGrammarId
+          ? {
+              [CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]:
+                prevReferenceGrammarId === referenceGrammarId
+                  ? // eslint-disable-next-line security/detect-object-injection
+                    node[CONVERSATION_REFERENCE_GRAMMAR_ID_PROPERTY]
+                  : Object.freeze([referenceGrammarId])
+            }
+          : {})
       };
     });
   }

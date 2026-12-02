@@ -65,7 +65,7 @@ scenario(
         expect(graph.getSnapshot().get('_:conversation')).toEqual({
           '@id': '_:conversation',
           '@type': new Set(['Conversation']),
-          'urn:microsoft:botFramework:webChat:connectionStatus': [false]
+          'urn:microsoft:botFramework:webChat:connectionStatus': [0]
         })
       )
       .when('connection status changed to Connecting', ({ next }, graph) => {
@@ -73,21 +73,21 @@ scenario(
 
         return graph;
       })
-      .then('connectionStatus should be "connecting"', (_, graph) =>
-        expect(getConnectionStatus(graph)).toEqual(['connecting'])
-      )
+      .then('connectionStatus should be 1 (Connecting)', (_, graph) => expect(getConnectionStatus(graph)).toEqual([1]))
       .when('connection status changed to Online', ({ next }, graph) => {
         next(2);
 
         return graph;
       })
-      .then('connectionStatus should be true', (_, graph) => expect(getConnectionStatus(graph)).toEqual([true]))
+      .then('connectionStatus should be 2 (Online)', (_, graph) => expect(getConnectionStatus(graph)).toEqual([2]))
       .when('connection status changed to FailedToConnect', ({ next }, graph) => {
         next(4);
 
         return graph;
       })
-      .then('connectionStatus should be false', (_, graph) => expect(getConnectionStatus(graph)).toEqual([false]));
+      .then('connectionStatus should be 4 (FailedToConnect)', (_, graph) =>
+        expect(getConnectionStatus(graph)).toEqual([4])
+      );
 
     bdd
       .given('a DirectLineJS connection which is online', () => {
@@ -103,7 +103,57 @@ scenario(
 
         return graph;
       })
-      .then('connectionStatus should be false', (_, graph) => expect(getConnectionStatus(graph)).toEqual([false]));
+      .then('connectionStatus should be 5 (Ended)', (_, graph) => expect(getConnectionStatus(graph)).toEqual([5]));
+
+    bdd
+      .given('a DirectLineJSGraph', () => {
+        const facility = createConnectionFacility();
+
+        return Object.freeze({ ...facility, graph: new DirectLineJSGraph(facility.connection) });
+      })
+      .when('connection status changed to ExpiredToken', ({ graph, next }) => {
+        next(3);
+
+        return graph;
+      })
+      .then('connectionStatus should be 3 (ExpiredToken)', (_, graph) =>
+        expect(getConnectionStatus(graph)).toEqual([3])
+      )
+      .when('connection status changed to Ended', ({ graph, next }) => {
+        next(5);
+
+        return graph;
+      })
+      .then('connectionStatus should be 5 (Ended)', (_, graph) => expect(getConnectionStatus(graph)).toEqual([5]))
+      .when('connection status changed to Uninitialized', ({ graph, next }) => {
+        next(0);
+
+        return graph;
+      })
+      .then('connectionStatus should be 0 (Uninitialized)', (_, graph) =>
+        expect(getConnectionStatus(graph)).toEqual([0])
+      );
+
+    bdd
+      .given('a subscribed DirectLineJSGraph which is online', () => {
+        const facility = createConnectionFacility();
+        const graph = new DirectLineJSGraph(facility.connection);
+        const listener = NodeTest.mock.fn();
+
+        facility.next(2);
+        graph.subscribe(listener);
+
+        return Object.freeze({ ...facility, graph, listener });
+      })
+      .when('an unknown connection status is received', ({ graph, listener, next }) => {
+        next(6);
+        next(-1);
+        next(Number.NaN);
+
+        return Object.freeze({ graph, listener });
+      })
+      .then('connectionStatus should be unchanged', (_, { graph }) => expect(getConnectionStatus(graph)).toEqual([2]))
+      .and('should not notify', (_, { listener }) => expect(listener.mock.callCount()).toBe(0));
 
     bdd
       .given('a subscribed DirectLineJSGraph', () => {
@@ -148,7 +198,7 @@ scenario(
         expect(graph.getSnapshot().get('_:conversation')).toEqual({
           '@id': '_:conversation',
           '@type': new Set(['Conversation']),
-          'urn:microsoft:botFramework:webChat:connectionStatus': ['connecting'],
+          'urn:microsoft:botFramework:webChat:connectionStatus': [1],
           'urn:microsoft:botFramework:webChat:referenceGrammarId': ['rgi-1']
         })
       )
@@ -214,6 +264,30 @@ scenario(
 
         return Object.freeze({ ...facility, graph });
       })
+      .when('connection status changed to Connecting without referenceGrammarId changes', ({ graph, next }) => {
+        next(1);
+
+        return graph;
+      })
+      .then('should have connectionStatus updated and referenceGrammarId kept', (_, graph) =>
+        expect(graph.getSnapshot().get('_:conversation')).toEqual({
+          '@id': '_:conversation',
+          '@type': new Set(['Conversation']),
+          'urn:microsoft:botFramework:webChat:connectionStatus': [1],
+          'urn:microsoft:botFramework:webChat:referenceGrammarId': ['rgi-1']
+        })
+      );
+
+    bdd
+      .given('a DirectLineJSGraph with a connection which is online', () => {
+        const facility = createConnectionFacility();
+        const graph = new DirectLineJSGraph(facility.connection);
+
+        facility.setReferenceGrammarId('rgi-1');
+        facility.next(2);
+
+        return Object.freeze({ ...facility, graph });
+      })
       .when(
         'referenceGrammarId changed and the connection status observable completed',
         ({ complete, graph, setReferenceGrammarId }) => {
@@ -226,7 +300,7 @@ scenario(
       .then('should have referenceGrammarId re-fetched', (_, graph) =>
         expect(getReferenceGrammarId(graph)).toEqual(['rgi-2'])
       )
-      .and('connectionStatus should be false', (_, graph) => expect(getConnectionStatus(graph)).toEqual([false]));
+      .and('connectionStatus should be 5 (Ended)', (_, graph) => expect(getConnectionStatus(graph)).toEqual([5]));
 
     bdd
       .given('a DirectLineJSGraph with a connection which is online', () => {
@@ -250,7 +324,9 @@ scenario(
       .then('should have referenceGrammarId re-fetched', (_, graph) =>
         expect(getReferenceGrammarId(graph)).toEqual(['rgi-2'])
       )
-      .and('connectionStatus should be false', (_, graph) => expect(getConnectionStatus(graph)).toEqual([false]));
+      .and('connectionStatus should be 4 (FailedToConnect)', (_, graph) =>
+        expect(getConnectionStatus(graph)).toEqual([4])
+      );
 
     bdd
       .given('an invalid connection', () => ({}))
