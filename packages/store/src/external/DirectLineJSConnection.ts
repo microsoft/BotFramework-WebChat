@@ -16,7 +16,7 @@ type DirectLineJSConnection = {
     subscribe(observer: Observer<number>): Subscription;
   };
 
-  get referenceGrammarId(): string | undefined;
+  readonly referenceGrammarId?: string | undefined;
 };
 
 export {

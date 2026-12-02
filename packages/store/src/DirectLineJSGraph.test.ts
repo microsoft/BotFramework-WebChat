@@ -60,6 +60,47 @@ scenario(
   'DirectLineJSGraph',
   bdd => {
     bdd
+      .given('a DirectLineJS connection which emit connection status synchronously on subscribe', () => {
+        const observers = new Set<Observer>();
+
+        return Object.freeze({
+          connection: Object.freeze({
+            connectionStatus$: Object.freeze({
+              subscribe(observer: Observer) {
+                observers.add(observer);
+
+                // Like BehaviorSubject in DirectLineJS, which emit the current value on subscribe.
+                observer.next?.(2);
+
+                let subscriptionClosed = false;
+
+                return Object.freeze({
+                  get closed() {
+                    return subscriptionClosed;
+                  },
+                  unsubscribe: () => {
+                    observers.delete(observer);
+                    subscriptionClosed = true;
+                  }
+                });
+              }
+            })
+          }),
+          next: (value: number) => observers.forEach(observer => observer.next?.(value))
+        });
+      })
+      .when('DirectLineJSGraph is constructed', ({ connection }) => new DirectLineJSGraph(connection))
+      .then('should have connection status of Online', (_, graph) => expect(getConnectionStatus(graph)).toEqual([2]))
+      .when('connection status changed to Connecting', ({ next }, graph) => {
+        next(1);
+
+        return graph;
+      })
+      .then('should have connection status of Connecting', (_, graph) =>
+        expect(getConnectionStatus(graph)).toEqual([1])
+      );
+
+    bdd
       .given('a DirectLineJS connection', () => createConnectionFacility())
       .when('DirectLineJSGraph is constructed', ({ connection }) => new DirectLineJSGraph(connection))
       .then('should have a Conversation node', (_, graph) =>
@@ -336,7 +377,6 @@ scenario(
         return { connection: Object.freeze({ connectionStatus$: connection.connectionStatus$ }), next };
       })
       .when('DirectLineJSGraph is constructed and subscribed', ({ connection, next }) => {
-        // @ts-expect-error Testing connection without "referenceGrammarId" property.
         const graph = new DirectLineJSGraph(connection);
 
         graph.subscribe(NodeTest.mock.fn());
