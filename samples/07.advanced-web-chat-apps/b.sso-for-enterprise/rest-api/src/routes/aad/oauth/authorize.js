@@ -5,9 +5,9 @@ const { AAD_OAUTH_AUTHORIZE_URL, AAD_OAUTH_CLIENT_ID, AAD_OAUTH_REDIRECT_URI, AA
 
 // GET /api/aad/oauth/authorize
 // Redirects to https://login.microsoftonline.com/12345678-1234-5678-abcd-12345678abcd/oauth2/v2.0/authorize
-module.exports = (_, res) => {
+module.exports = async (_, res) => {
   const seed = randomBytes(32);
-  const challenge = createPKCECodeChallenge(seed);
+  const challenge = await createPKCECodeChallenge(seed);
   const params = new URLSearchParams({
     client_id: AAD_OAUTH_CLIENT_ID,
     code_challenge: challenge,
