@@ -19,7 +19,7 @@ module.exports = async (req, res) => {
 
     const { code, state } = req.query;
     const seed = Buffer.from(state, 'base64');
-    const codeVerifier = createPKCECodeVerifier(seed);
+    const codeVerifier = await createPKCECodeVerifier(seed);
 
     const accessToken = await exchangeAccessToken(
       OAUTH_ACCESS_TOKEN_URL,
