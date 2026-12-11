@@ -19,6 +19,9 @@ env:
   DOCKERFILE_PATH: samples/07.advanced-web-chat-apps/b.sso-for-enterprise
   PUBLISH_PROFILE: ${{ secrets.SAMPLES_SSOENTERPRISE_PUBLISH_PROFILE }}
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
