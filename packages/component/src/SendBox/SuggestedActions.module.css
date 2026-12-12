@@ -1,0 +1,389 @@
+/* #region Suggested action */
+
+/* `revert` when the option is not set: the button keeps the browser default, as when emotion left the declaration out. */
+:global(.webchat) .suggested-action {
+  align-items: center;
+  background-color: var(--webchat__background--suggested-action, revert);
+  border-color: var(--webchat__border-color--suggested-action);
+  border-radius: var(--webchat__border-radius--suggested-action, revert);
+  border-style: var(--webchat__border-style--suggested-action, revert);
+  border-width: var(--webchat__border-width--suggested-action, revert);
+  color: var(--webchat__color--suggested-action);
+  display: flex;
+  font-family: var(--webchat__font--primary);
+  font-size: inherit;
+  height: var(--webchat__height--suggested-action, revert);
+  justify-content: center;
+  max-width: 100%;
+  outline: 0;
+  overflow: hidden; /* Prevent image from leaking; object-fit does not work with IE11 */
+  padding-left: var(--webchat__padding--wide, revert);
+  padding-right: var(--webchat__padding--wide, revert);
+  position: relative;
+  white-space: nowrap;
+  width: 100%;
+}
+
+/* Order of style preferences (based on effort of user gesture): disabled > active > hover > focus.
+   Keyboard focus indicator styles applied by :focus-visible do not conflict with :active/:hover/:focus, so it is not included here.
+   A state option that is not set falls back to the base option. */
+:global(.webchat) .suggested-action:disabled,
+:global(.webchat) .suggested-action[aria-disabled='true'] {
+  background-color: var(
+    --webchat__background--suggested-action-disabled,
+    var(--webchat__background--suggested-action, revert)
+  );
+  border-color: var(--webchat__border-color--suggested-action-disabled, var(--webchat__border-color--suggested-action));
+  border-style: var(
+    --webchat__border-style--suggested-action-disabled,
+    var(--webchat__border-style--suggested-action, revert)
+  );
+  border-width: var(
+    --webchat__border-width--suggested-action-disabled,
+    var(--webchat__border-width--suggested-action, revert)
+  );
+  color: var(--webchat__color--suggested-action-disabled);
+}
+
+:global(.webchat) .suggested-action:not(:disabled):not([aria-disabled='true']):active {
+  background-color: var(
+    --webchat__background--suggested-action-active,
+    var(--webchat__background--suggested-action, revert)
+  );
+  border-color: var(--webchat__border-color--suggested-action-active, var(--webchat__border-color--suggested-action));
+  border-style: var(
+    --webchat__border-style--suggested-action-active,
+    var(--webchat__border-style--suggested-action, revert)
+  );
+  border-width: var(
+    --webchat__border-width--suggested-action-active,
+    var(--webchat__border-width--suggested-action, revert)
+  );
+  color: var(--webchat__color--suggested-action-active, var(--webchat__color--suggested-action));
+}
+
+:global(.webchat) .suggested-action:not(:disabled):not([aria-disabled='true']):not(:active):hover {
+  background-color: var(
+    --webchat__background--suggested-action-hover,
+    var(--webchat__background--suggested-action, revert)
+  );
+  border-color: var(--webchat__border-color--suggested-action-hover, var(--webchat__border-color--suggested-action));
+  border-style: var(
+    --webchat__border-style--suggested-action-hover,
+    var(--webchat__border-style--suggested-action, revert)
+  );
+  border-width: var(
+    --webchat__border-width--suggested-action-hover,
+    var(--webchat__border-width--suggested-action, revert)
+  );
+  color: var(--webchat__color--suggested-action-hover, var(--webchat__color--suggested-action));
+}
+
+:global(.webchat) .suggested-action:not(:disabled):not([aria-disabled='true']):not(:active):not(:hover):focus {
+  background-color: var(
+    --webchat__background--suggested-action-focus,
+    var(--webchat__background--suggested-action, revert)
+  );
+  border-color: var(--webchat__border-color--suggested-action-focus, var(--webchat__border-color--suggested-action));
+  border-style: var(
+    --webchat__border-style--suggested-action-focus,
+    var(--webchat__border-style--suggested-action, revert)
+  );
+  border-width: var(
+    --webchat__border-width--suggested-action-focus,
+    var(--webchat__border-width--suggested-action, revert)
+  );
+  color: var(--webchat__color--suggested-action-focus, var(--webchat__color--suggested-action));
+}
+
+/* On unsupported browser, :focus-visible and :not(:focus-visible) is always false.
+   And it will turn the whole CSS selector ":unsupported, .truthy" to false, so the two rules stay separate. */
+:global(.webchat) .suggested-action:not(:focus-visible) .suggested-action__keyboard-focus-indicator {
+  display: none;
+}
+
+:global(.webchat) .suggested-action:not(.suggested-action--focus-visible) .suggested-action__keyboard-focus-indicator {
+  display: none;
+}
+
+:global(.webchat) .suggested-action:not(.suggested-action--rtl) .suggested-action__image + .suggested-action__text {
+  padding-left: var(--webchat__padding--regular);
+}
+
+:global(.webchat) .suggested-action.suggested-action--rtl .suggested-action__image + .suggested-action__text {
+  padding-right: var(--webchat__padding--regular);
+}
+
+:global(.webchat) .suggested-action.suggested-action--wrapping {
+  height: auto;
+  max-height: var(--webchat__max-height--suggested-actions-stacked-layout-button, 100%);
+  /* Set only when both options are numbers: the smaller of the two. */
+  min-height: var(
+    --webchat__min-height--suggested-actions-stacked-layout-button,
+    var(--webchat__height--suggested-action)
+  );
+}
+
+:global(.webchat) .suggested-action .suggested-action__image {
+  height: var(--webchat__height--suggested-action-image);
+}
+
+:global(.webchat) .suggested-action .suggested-action__keyboard-focus-indicator {
+  border-color: var(--webchat__border-color--suggested-action-keyboard-focus-indicator);
+  border-radius: var(--webchat__border-radius--suggested-action-keyboard-focus-indicator);
+  border-style: var(--webchat__border-style--suggested-action-keyboard-focus-indicator);
+  border-width: var(--webchat__border-width--suggested-action-keyboard-focus-indicator);
+  inset: var(--webchat__inset--suggested-action-keyboard-focus-indicator);
+  position: absolute;
+}
+
+/* #endregion */
+
+/* #region Suggested actions */
+
+:global(.webchat) .suggested-actions {
+  position: relative;
+}
+
+:global(.webchat) .suggested-actions .suggested-actions__item-box {
+  display: flex;
+  max-width: 100%;
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--focus-within .suggested-actions__focus-indicator,
+:global(.webchat) .suggested-actions:focus-within .suggested-actions__focus-indicator {
+  border-color: var(--webchat__color--suggested-actions-visual-keyboard-indicator);
+  border-style: var(--webchat__border-style--suggested-actions-visual-keyboard-indicator);
+  border-width: var(--webchat__border-width--suggested-actions-visual-keyboard-indicator);
+  box-sizing: border-box;
+  height: 100%;
+  pointer-events: none;
+  position: absolute;
+  top: 0;
+  width: 100%;
+}
+
+/* #endregion */
+
+/* #region Carousel layout */
+
+/* Read by the carousel flippers (`../Carousel/CarouselFlipper.module.css`), which fall back to 60 and 40 pixels and an
+   inherited cursor when these are not set. */
+:global(.webchat) .suggested-actions.suggested-actions--carousel-layout {
+  --webchat__carousel-flipper--box-width: var(--webchat__width--suggested-actions-carousel-flipper-box);
+  --webchat__carousel-flipper--cursor: var(--webchat__cursor--suggested-actions-carousel-flipper);
+  --webchat__carousel-flipper--size: var(--webchat__size--suggested-actions-carousel-flipper);
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--carousel-layout .suggested-actions__carousel {
+  padding-bottom: calc(var(--webchat__padding--regular) / 2);
+  padding-top: calc(var(--webchat__padding--regular) / 2);
+}
+
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel
+  .suggested-actions__item-box {
+  padding: calc(var(--webchat__padding--regular) / 2);
+}
+
+/* The flipper colors come from `../Carousel/CarouselFlipper.module.css`, except where an option is not set: a state
+   whose option is not set shows the next state down, disabled > hover > focus > base, as emotion did. */
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel
+  :global(.carousel-flipper):focus:hover
+  :global(.carousel-flipper__body) {
+  background-color: var(
+    --webchat__background--transcript-overlay-button-hover,
+    var(--webchat__background--transcript-overlay-button-focus, var(--webchat__background--transcript-overlay-button))
+  );
+  color: var(
+    --webchat__color--transcript-overlay-button-hover,
+    var(--webchat__color--transcript-overlay-button-focus, var(--webchat__color--transcript-overlay-button))
+  );
+}
+
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel
+  :global(.carousel-flipper)[aria-disabled='true']
+  :global(.carousel-flipper__body) {
+  background-color: var(
+    --webchat__background--transcript-overlay-button-disabled,
+    var(--webchat__background--transcript-overlay-button)
+  );
+  color: var(--webchat__color--transcript-overlay-button-disabled, var(--webchat__color--transcript-overlay-button));
+}
+
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel
+  :global(.carousel-flipper)[aria-disabled='true']:focus
+  :global(.carousel-flipper__body) {
+  background-color: var(
+    --webchat__background--transcript-overlay-button-disabled,
+    var(--webchat__background--transcript-overlay-button-focus, var(--webchat__background--transcript-overlay-button))
+  );
+  color: var(
+    --webchat__color--transcript-overlay-button-disabled,
+    var(--webchat__color--transcript-overlay-button-focus, var(--webchat__color--transcript-overlay-button))
+  );
+}
+
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel
+  :global(.carousel-flipper)[aria-disabled='true']:hover
+  :global(.carousel-flipper__body) {
+  background-color: var(
+    --webchat__background--transcript-overlay-button-disabled,
+    var(--webchat__background--transcript-overlay-button-hover, var(--webchat__background--transcript-overlay-button))
+  );
+  color: var(
+    --webchat__color--transcript-overlay-button-disabled,
+    var(--webchat__color--transcript-overlay-button-hover, var(--webchat__color--transcript-overlay-button))
+  );
+}
+
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel
+  :global(.carousel-flipper)[aria-disabled='true']:focus:hover
+  :global(.carousel-flipper__body) {
+  background-color: var(
+    --webchat__background--transcript-overlay-button-disabled,
+    var(
+      --webchat__background--transcript-overlay-button-hover,
+      var(--webchat__background--transcript-overlay-button-focus, var(--webchat__background--transcript-overlay-button))
+    )
+  );
+  color: var(
+    --webchat__color--transcript-overlay-button-disabled,
+    var(
+      --webchat__color--transcript-overlay-button-hover,
+      var(--webchat__color--transcript-overlay-button-focus, var(--webchat__color--transcript-overlay-button))
+    )
+  );
+}
+
+/* No outline when an option is not set. */
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel
+  :global(.carousel-flipper):focus-visible
+  :global(.carousel-flipper__body) {
+  outline-color: var(--webchat__color--suggested-actions-visual-keyboard-indicator, currentColor);
+  outline-style: var(--webchat__border-style--suggested-actions-visual-keyboard-indicator, none);
+  outline-width: var(--webchat__border-width--suggested-actions-visual-keyboard-indicator, 0);
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--carousel-layout .suggested-actions__carousel-main {
+  overflow: hidden;
+  position: relative;
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--carousel-layout .suggested-actions__carousel-filmstrip {
+  -ms-overflow-style: none;
+  overflow-x: scroll;
+  overflow-y: hidden;
+  overscroll-behavior-x: contain;
+  position: relative;
+  scrollbar-width: none;
+  touch-action: manipulation;
+  z-index: 0; /* Flippers stack above the filmstrip. */
+}
+
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel-filmstrip::-webkit-scrollbar {
+  display: none;
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--carousel-layout .suggested-actions__carousel-list {
+  display: flex;
+  list-style-type: none;
+  margin: 0;
+  padding: 0;
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--carousel-layout .suggested-actions__carousel-item:first-child {
+  padding-inline-start: calc(var(--webchat__padding--regular) / 2);
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--carousel-layout .suggested-actions__carousel-item:last-child {
+  padding-inline-end: calc(var(--webchat__padding--regular) / 2);
+}
+
+/* When flippers are shown, the first and last items are not covered by them. */
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  :global(.carousel-flipper)
+  + .suggested-actions__carousel-filmstrip
+  .suggested-actions__carousel-item:first-child {
+  padding-inline-start: calc(var(--webchat__carousel-flipper--size, 40px) + var(--webchat__padding--regular) * 1.5);
+}
+
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  :global(.carousel-flipper)
+  + .suggested-actions__carousel-filmstrip
+  .suggested-actions__carousel-item:last-child {
+  padding-inline-end: calc(var(--webchat__carousel-flipper--size, 40px) + var(--webchat__padding--regular) * 1.5);
+}
+
+/* #endregion */
+
+/* #region Flow layout */
+
+:global(.webchat) .suggested-actions.suggested-actions--flow-layout .suggested-actions__flow-box {
+  display: flex;
+  flex-wrap: wrap;
+  max-height: var(--webchat__max-height--suggested-actions-flow);
+  overflow-y: auto;
+  padding: calc(var(--webchat__padding--regular) / 2);
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--flow-layout .suggested-actions__flow-item-box {
+  max-width: 100%;
+  overflow: hidden; /* This is required in IE11 */
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--flow-layout .suggested-actions__item-box {
+  padding: calc(var(--webchat__padding--regular) / 2);
+}
+
+/* #endregion */
+
+/* #region Stacked layout */
+
+:global(.webchat) .suggested-actions.suggested-actions--stacked-layout .suggested-actions__stack {
+  max-height: var(--webchat__max-height--suggested-actions-stacked);
+  overflow-y: var(--webchat__overflow-y--suggested-actions-stacked, auto);
+  padding: calc(var(--webchat__padding--regular) / 2);
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--stacked-layout .suggested-actions__item-box {
+  padding: calc(var(--webchat__padding--regular) / 2);
+}
+
+/* #endregion */
+
+/* #region Flow and stacked layout button text */
+
+:global(.webchat) .suggested-actions.suggested-actions--flow-layout .suggested-actions__button-text,
+:global(.webchat) .suggested-actions.suggested-actions--stacked-layout .suggested-actions__button-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+:global(.webchat) .suggested-actions.suggested-actions--flow-layout .suggested-actions__button-text-stacked-text-wrap,
+:global(.webchat)
+  .suggested-actions.suggested-actions--stacked-layout
+  .suggested-actions__button-text-stacked-text-wrap {
+  align-items: center;
+  display: flex;
+  white-space: normal;
+}
+
+/* #endregion */

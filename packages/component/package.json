@@ -126,7 +126,7 @@
     "precommit:eslint": "../../node_modules/.bin/eslint --report-unused-disable-directives --max-warnings 0",
     "precommit:typecheck": "tsc --project ./src --emitDeclarationOnly false --esModuleInterop true --noEmit --pretty false",
     "preversion": "../../scripts/npm/preversion.sh",
-    "start": "../../scripts/npm/notify-build.sh \"src\" \"../component-better-link/package.json\" \"../styles/package.json\" \"../api/package.json\""
+    "start": "../../scripts/npm/notify-build.sh \"src\" \"../component-better-link/package.json\" \"../component-carousel/package.json\" \"../styles/package.json\" \"../api/package.json\""
   },
   "pinDependencies": {
     "@types/jest": [
@@ -149,10 +149,6 @@
       "16.8.6",
       "using react-dom@16.8.6 to make sure this is the minimum supported version"
     ],
-    "react-film": [
-      "main",
-      "4.0.0 imports render() from react-dom, which React 19 removed"
-    ],
     "react-scroll-to-bottom": [
       "main"
     ],
@@ -164,6 +160,7 @@
   "localDependencies": {
     "@msinternal/botframework-webchat-base": "development",
     "@msinternal/botframework-webchat-component-better-link": "development",
+    "@msinternal/botframework-webchat-component-carousel": "development",
     "@msinternal/botframework-webchat-react-hooks": "development",
     "@msinternal/botframework-webchat-react-valibot": "development",
     "@msinternal/botframework-webchat-styles": "development",
@@ -178,6 +175,7 @@
     "@babel/preset-typescript": "^7.29.7",
     "@msinternal/botframework-webchat-base": "0.0.0-0",
     "@msinternal/botframework-webchat-component-better-link": "0.0.0-0",
+    "@msinternal/botframework-webchat-component-carousel": "0.0.0-0",
     "@msinternal/botframework-webchat-react-hooks": "0.0.0-0",
     "@msinternal/botframework-webchat-react-valibot": "0.0.0-0",
     "@msinternal/botframework-webchat-styles": "0.0.0-0",
@@ -210,7 +208,6 @@
     "punycode": "2.3.1",
     "react-chain-of-responsibility": "0.4.2",
     "react-dictate-button": "4.0.1",
-    "react-film": "4.0.1-main.202610290630.8324311",
     "react-say": "2.2.1",
     "react-scroll-to-bottom": "4.2.1-main.53844f5",
     "react-wrap-with": "0.1.0",
