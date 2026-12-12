@@ -29,6 +29,13 @@
 
         expect(carouselFilmstrip.scrollLeft).toBe(0);
 
+        // Flippers render once the carousel has measured that its cards overflow.
+        await pageConditions.became(
+          'flippers rendered',
+          () => carouselLayout.querySelectorAll('.carousel-flipper').length === 2,
+          5000
+        );
+
         // WHEN: Left flipper is clicked. In RTL, the left flipper goes next.
         const leftFlipper = carouselLayout.querySelector('[aria-label="Next"]');
 
