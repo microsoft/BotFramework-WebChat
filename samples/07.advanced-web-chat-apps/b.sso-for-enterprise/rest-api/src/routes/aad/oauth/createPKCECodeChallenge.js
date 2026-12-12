@@ -4,8 +4,8 @@ const encodeBase64URL = require('../../../encodeBase64URL');
 const createPKCECodeVerifier = require('./createPKCECodeVerifier');
 
 // Create a PKCE code challenge.
-module.exports = seed => {
-  const verifier = createPKCECodeVerifier(seed);
+module.exports = async seed => {
+  const verifier = await createPKCECodeVerifier(seed);
   const hash = createHash('sha256');
 
   hash.update(verifier);

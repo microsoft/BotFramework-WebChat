@@ -2,12 +2,8 @@ const createHTMLWithPostMessage = require('../../../utils/createHTMLWithPostMess
 const createPKCECodeVerifier = require('./createPKCECodeVerifier');
 const exchangeAccessToken = require('../../../exchangeAccessToken');
 
-const {
-  AAD_OAUTH_ACCESS_TOKEN_URL,
-  AAD_OAUTH_CLIENT_ID,
-  AAD_OAUTH_CLIENT_SECRET,
-  AAD_OAUTH_REDIRECT_URI
-} = process.env;
+const { AAD_OAUTH_ACCESS_TOKEN_URL, AAD_OAUTH_CLIENT_ID, AAD_OAUTH_CLIENT_SECRET, AAD_OAUTH_REDIRECT_URI } =
+  process.env;
 
 // GET /api/aad/oauth/callback
 // When the OAuth Provider completed, regardless of positive or negative result,
@@ -24,7 +20,7 @@ module.exports = async (req, res) => {
 
     const { code, state } = req.query;
     const seed = Buffer.from(state, 'base64');
-    const codeVerifier = createPKCECodeVerifier(seed);
+    const codeVerifier = await createPKCECodeVerifier(seed);
 
     const accessToken = await exchangeAccessToken(
       AAD_OAUTH_ACCESS_TOKEN_URL,

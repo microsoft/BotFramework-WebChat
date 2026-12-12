@@ -118,7 +118,7 @@
     "build:pre": "npm run build:pre:local-dependencies && npm run build:pre:watch",
     "build:pre:local-dependencies": "../../scripts/npm/build-local-dependencies.sh",
     "build:pre:watch": "../../scripts/npm/build-watch.sh",
-    "build:run": "tsup",
+    "build:run": "tsdown",
     "bump": "vg bump prod && vg bump dev && (npm audit fix || exit 0)",
     "eslint": "npm run precommit",
     "postversion": "../../scripts/npm/postversion.sh",
@@ -205,7 +205,6 @@
     "memoize-one": "6.0.0",
     "merge-refs": "2.0.0",
     "micromark": "4.0.2",
-    "prop-types": "15.8.1",
     "punycode": "2.3.1",
     "react-chain-of-responsibility": "0.4.2",
     "react-dictate-button": "4.0.1",
@@ -218,7 +217,7 @@
     "use-reduce-memo": "0.1.0",
     "use-ref-from": "0.2.1",
     "use-state-with-ref": "0.2.1",
-    "valibot": "1.4.1"
+    "valibot": "1.4.2"
   },
   "peerDependencies": {
     "react": ">= 16.8.6",

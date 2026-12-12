@@ -57,6 +57,11 @@ export default function createStyleSet(styleOptions: StyleOptions) {
   const strictStyleOptions = normalizeStyleOptions(styleOptions);
 
   return Object.freeze({
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/BasicTranscript.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     activities: createActivitiesStyle(),
     /**
      * @deprecated Not used for rendering since 4.19.0 (PR #5670), customizing it has no effect.
@@ -70,9 +75,29 @@ export default function createStyleSet(styleOptions: StyleOptions) {
      * This style set will be removed on or after 2028-10-16.
      */
     activityCopyButton: createActivityCopyButtonStyle(),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Attachment/MediaAttachment.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     audioAttachment: createAudioAttachmentStyle(),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Attachment/MediaAttachment.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     audioContent: createAudioContentStyle(),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SendBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     autoResizeTextArea: createAutoResizeTextAreaStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Avatar/Avatar.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     avatar: createAvatarStyle(strictStyleOptions),
     /**
      * @deprecated Not used for rendering since 4.19.0 (PR #5553), customizing it has no effect.
@@ -104,20 +129,90 @@ export default function createStyleSet(styleOptions: StyleOptions) {
      * This style set will be removed on or after 2028-10-16.
      */
     carouselFlipper: createCarouselFlipper(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/ConnectivityStatus/ConnectivityStatus.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     connectivityNotification: createConnectivityNotification(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SendBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     dictationInterims: createDictationInterimsStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/ErrorBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     errorBox: createErrorBoxStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/ConnectivityStatus/ConnectivityStatus.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     errorNotification: createErrorNotificationStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Attachment/FileContent.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     fileContent: createFileContentStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Avatar/Avatar.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     imageAvatar: createImageAvatarStyle(),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Avatar/Avatar.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     initialsAvatar: createInitialsAvatarStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SendBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     microphoneButton: createMicrophoneButtonStyle(strictStyleOptions),
     options: { ...strictStyleOptions }, // Cloned to make sure no additional modifications will propagate up.
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/BasicWebChat.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     root: createRootStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Middleware/ScrollToEndButton/ScrollToEndButton.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     scrollToEndButton: createScrollToEndButtonStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SendBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     sendBox: createSendBoxStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SendBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     sendBoxButton: createSendBoxButtonStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SendBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     sendBoxTextBox: createSendBoxTextBoxStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/ConnectivityStatus/ConnectivityStatus.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     spinnerAnimation: createSpinnerAnimationStyle(strictStyleOptions),
     /**
      * @deprecated Not used for rendering since 4.19.0 (PR #5506), customizing it has no effect.
@@ -127,19 +222,74 @@ export default function createStyleSet(styleOptions: StyleOptions) {
     stackedLayout: createStackedLayoutStyle(strictStyleOptions),
     suggestedAction: createSuggestedActionStyle(strictStyleOptions),
     suggestedActions: createSuggestedActionsStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Toast/Toast.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     toast: createToastStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Toast/Toast.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     toaster: createToasterStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Middleware/TypingIndicator/TypingIndicator.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     typingAnimation: createTypingAnimationStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Middleware/TypingIndicator/TypingIndicator.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     typingIndicator: createTypingIndicatorStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SendBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     uploadButton: createUploadButtonStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Attachment/MediaAttachment.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     videoAttachment: createVideoAttachmentStyle(),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Attachment/MediaAttachment.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     videoContent: createVideoContentStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Attachment/MediaAttachment.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     vimeoContent: createVimeoContentStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/ConnectivityStatus/ConnectivityStatus.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     warningNotification: createWarningNotificationStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Attachment/MediaAttachment.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     youTubeContent: createYouTubeContentStyle(strictStyleOptions),
 
     // Following styles follows new house rules:
     // - Use CSS var instead of strictStyleOptions
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/ChatHistory/ChatHistoryBox.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     chatHistoryBox: createChatHistoryBoxStyleSet(),
     /**
      * @deprecated Not used for rendering since 4.19.0 (PR #5670), customizing it has no effect.
@@ -153,6 +303,11 @@ export default function createStyleSet(styleOptions: StyleOptions) {
      * This style set will be removed on or after 2028-10-16.
      */
     linkDefinitions: createLinkDefinitionsStyle(),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/providers/ModalDialog/private/Popover.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     modalDialog: createModalDialogStyle(),
     /**
      * @deprecated Not used for rendering since 4.19.0 (PR #5670), customizing it has no effect.
@@ -178,6 +333,11 @@ export default function createStyleSet(styleOptions: StyleOptions) {
      * This style set will be removed on or after 2028-10-16.
      */
     thumbButton: createThumbButtonStyle(),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/Tooltip/private/Tooltip.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     tooltip: createTooltipStyle()
   } as const);
 }
