@@ -4,7 +4,7 @@ import { InjectStyleElements } from '@msinternal/botframework-webchat-styles/rea
 import { useStyleOptions } from 'botframework-webchat-api/hook.js';
 import classNames from 'classnames';
 import random from 'math-random';
-import React, { forwardRef, memo, useMemo, type Ref } from 'react';
+import React, { forwardRef, memo, useMemo, useState, type Ref } from 'react';
 import { object, optional, pipe, readonly, string, undefinedable, type InferInput } from 'valibot';
 import CustomPropertyNames from './CustomPropertyNames';
 import getDefaultSpinnerAnimationImageURL from './private/getDefaultSpinnerAnimationImageURL';
@@ -52,6 +52,11 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   const { children, className, nonce } = validateProps(customPropertiesContainerPropsSchema, props);
 
   const [styleOptions] = useStyleOptions();
+  // Same class for the lifetime of the container: when style options change, the previous <style> keeps applying until
+  // the effect replaces it, instead of leaving the elements without custom properties for a frame.
+  const [randomClass] = useState(
+    () => `w${uniqueId()}_${webchatCustomPropertiesClass.replace('webchat__', '')}` as const
+  );
 
   const [styleElements, classNameState] = useMemo(() => {
     const {
@@ -189,8 +194,6 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
 `;
     }
 
-    const randomClass = `w${uniqueId()}_${webchatCustomPropertiesClass.replace('webchat__', '')}` as const;
-
     const contents = `
 .${webchatCustomPropertiesClass}.${randomClass} {
   display: contents;
@@ -325,7 +328,7 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
     const [style] = makeCreateStyles(contents)(`component/CustomPropertiesContainer-${uniqueId()}`);
 
     return [Object.freeze([style]), Object.freeze([`${webchatCustomPropertiesClass} ${randomClass}`] as const)];
-  }, [styleOptions]);
+  }, [randomClass, styleOptions]);
 
   return (
     <div className={classNames(className, classNameState[0])} ref={ref}>
