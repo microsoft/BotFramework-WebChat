@@ -26,8 +26,7 @@
   .carousel-flipper__slider {
     /* Hidden: slid out of the button, the previous flipper towards inline-start, the next flipper towards inline-end. */
     --webchat__carousel-flipper__slider--offset: calc(
-      (var(--webchat__carousel-flipper--box-width) + var(--webchat__carousel-flipper--size)) /
-      -2
+      (var(--webchat__carousel-flipper--box-width) + var(--webchat__carousel-flipper--size)) / -2
     );
 
     align-items: center;
@@ -82,13 +81,19 @@
   }
 
   &:focus .carousel-flipper__body {
-    background-color: var(--webchat__background--transcript-overlay-button-focus);
+    background-color: var(
+      --webchat__background--transcript-overlay-button-focus,
+      var(--webchat__background--transcript-overlay-button)
+    );
     color: var(--webchat__color--transcript-overlay-button-focus, var(--webchat__color--transcript-overlay-button));
     transition-duration: 0s;
   }
 
   &:hover .carousel-flipper__body {
-    background-color: var(--webchat__background--transcript-overlay-button-hover);
+    background-color: var(
+      --webchat__background--transcript-overlay-button-hover,
+      var(--webchat__background--transcript-overlay-button)
+    );
     color: var(--webchat__color--transcript-overlay-button-hover, var(--webchat__color--transcript-overlay-button));
     transition-duration: 0s;
   }

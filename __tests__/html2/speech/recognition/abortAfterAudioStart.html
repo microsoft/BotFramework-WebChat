@@ -12,7 +12,7 @@
       {
         "imports": {
           "@testduet/wait-for": "https://esm.sh/@testduet/wait-for",
-          "jest-mock": "https://esm.sh/jest-mock",
+          "jest-mock": "/__dist__/packages/test/test-assets/out/jest-mock.js",
           "react-dictate-button": "https://esm.sh/react-dictate-button",
           "react-dictate-button/": "https://esm.sh/react-dictate-button/"
         }
@@ -65,9 +65,9 @@
           }
         );
 
-        const microphoneButton = pageElements.microphoneButton();
+        const microphoneButtonComponent = pageElements.microphoneButton().parentElement;
 
-        expect(microphoneButton.classList.contains('webchat__microphone-button--dictating')).toBe(false);
+        expect(microphoneButtonComponent.classList.contains('webchat__microphone-button--dictating')).toBe(false);
         expect(pageElements.sendBoxTextBox()).toHaveProperty('value', '');
         expect(pageElements.activities()).toHaveLength(0);
       });

@@ -5,9 +5,9 @@ const { OAUTH_AUTHORIZE_URL, OAUTH_CLIENT_ID, OAUTH_REDIRECT_URI, OAUTH_SCOPE } 
 
 // GET /api/oauth/authorize
 // Redirects to https://login.microsoftonline.com/12345678-1234-5678-abcd-12345678abcd/oauth2/v2.0/authorize
-module.exports = (_, res) => {
+module.exports = async (_, res) => {
   const seed = randomBytes(32);
-  const challenge = createPKCECodeChallenge(seed);
+  const challenge = await createPKCECodeChallenge(seed);
   const params = new URLSearchParams({
     client_id: OAUTH_CLIENT_ID,
     code_challenge: challenge,

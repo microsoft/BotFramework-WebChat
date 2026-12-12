@@ -37,7 +37,7 @@
     "build:pre": "npm run build:pre:local-dependencies && npm run build:pre:watch",
     "build:pre:local-dependencies": "../../scripts/npm/build-local-dependencies.sh",
     "build:pre:watch": "../../scripts/npm/build-watch.sh",
-    "build:run": "tsup",
+    "build:run": "tsdown",
     "bump": "vg bump prod && vg bump dev && vg bump peer && (npm audit fix || exit 0)",
     "eslint": "npm run precommit",
     "postversion": "../../scripts/npm/postversion.sh",
@@ -60,9 +60,9 @@
   "peerDependencies": {
     "core-js-pure": "^3.49.0",
     "iter-fest": "^0.3.1",
-    "uuid": "^14.0.0"
+    "uuid": "^14.0.1"
   },
   "dependencies": {
-    "valibot": "1.4.1"
+    "valibot": "1.4.2"
   }
 }

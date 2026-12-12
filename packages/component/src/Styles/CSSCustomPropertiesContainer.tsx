@@ -7,6 +7,8 @@ import random from 'math-random';
 import React, { forwardRef, memo, useMemo, type Ref } from 'react';
 import { object, optional, pipe, readonly, string, undefinedable, type InferInput } from 'valibot';
 import CustomPropertyNames from './CustomPropertyNames';
+import getDefaultSpinnerAnimationImageURL from './private/getDefaultSpinnerAnimationImageURL';
+import getDefaultTypingAnimationImageURL from './private/getDefaultTypingAnimationImageURL';
 import { StrictStyleOptions } from 'botframework-webchat-api';
 
 const customPropertiesContainerPropsSchema = pipe(
@@ -28,6 +30,17 @@ function uniqueId() {
   return Math.ceil(random() * Number.MAX_SAFE_INTEGER).toString(36);
 }
 
+// A number is in pixels, as emotion did; `unset` when the option is not set.
+function toLength(value: number | string | undefined): string {
+  return typeof value === 'number' ? `${value}px` : value || 'unset';
+}
+
+// `unset` when the option is not set: a `var()` with a fallback then uses the fallback, one without takes the initial
+// value of the property, as emotion did when it left the declaration out.
+function orUnset(value: string | undefined): string {
+  return value || 'unset';
+}
+
 function hasBundleStyleOptions(styleOptions: StrictStyleOptions): styleOptions is StrictStyleOptions & {
   cardPushButtonBackgroundColor?: string;
   cardPushButtonTextColor?: string;
@@ -43,10 +56,13 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   const [styleElements, classNameState] = useMemo(() => {
     const {
       accent,
+      avatarBorderRadius,
       avatarSize,
+      backgroundColor,
       borderAnimationColor1,
       borderAnimationColor2,
       borderAnimationColor3,
+      botAvatarBackgroundColor,
       bubbleAttachmentMaxWidth,
       bubbleAttachmentMinWidth,
       bubbleBackground,
@@ -70,15 +86,73 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
       bubbleMinHeight,
       bubbleNubOffset,
       bubbleNubSize,
+      connectivityIconPadding,
+      connectivityMarginLeftRight,
+      connectivityMarginTopBottom,
+      connectivityTextSize,
+      failedConnectivity,
       fontSizeSmall,
       markdownExternalLinkIconImage,
       messageActivityWordBreak,
+      microphoneButtonColorOnDictate,
       monospaceFont,
+      notificationText,
       paddingRegular,
       primaryFont,
+      rootHeight,
+      rootWidth,
+      rootZIndex,
+      scrollToEndButtonFontSize,
       sendBoxAttachmentBarMaxHeight,
+      sendBoxBackground,
+      sendBoxBorderBottom,
+      sendBoxBorderLeft,
+      sendBoxBorderRight,
+      sendBoxBorderTop,
+      sendBoxButtonColor,
+      sendBoxButtonColorOnActive,
+      sendBoxButtonColorOnDisabled,
+      sendBoxButtonColorOnFocus,
+      sendBoxButtonColorOnHover,
+      sendBoxButtonKeyboardFocusIndicatorBorderColor,
+      sendBoxButtonKeyboardFocusIndicatorBorderRadius,
+      sendBoxButtonKeyboardFocusIndicatorBorderStyle,
+      sendBoxButtonKeyboardFocusIndicatorBorderWidth,
+      sendBoxButtonKeyboardFocusIndicatorInset,
+      sendBoxButtonShadeBorderRadius,
+      sendBoxButtonShadeColor,
+      sendBoxButtonShadeColorOnActive,
+      sendBoxButtonShadeColorOnDisabled,
+      sendBoxButtonShadeColorOnFocus,
+      sendBoxButtonShadeColorOnHover,
+      sendBoxButtonShadeInset,
+      sendBoxDisabledTextColor,
+      sendBoxHeight,
+      sendBoxMaxHeight,
+      sendBoxPlaceholderColor,
+      sendBoxTextColor,
+      slowConnectivity,
+      spinnerAnimationBackgroundImage,
+      spinnerAnimationHeight,
+      spinnerAnimationPadding,
+      spinnerAnimationWidth,
       subtle,
       timestampColor,
+      toastErrorBackgroundColor,
+      toastErrorColor,
+      toastFontSize,
+      toastIconWidth,
+      toastInfoBackgroundColor,
+      toastInfoColor,
+      toastSeparatorColor,
+      toastSuccessBackgroundColor,
+      toastSuccessColor,
+      toastTextPadding,
+      toastWarnBackgroundColor,
+      toastWarnColor,
+      toasterHeight,
+      toasterMaxHeight,
+      toasterSingularMaxHeight,
       transcriptActivityVisualKeyboardIndicatorColor,
       transcriptActivityVisualKeyboardIndicatorStyle,
       transcriptActivityVisualKeyboardIndicatorWidth,
@@ -98,7 +172,12 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
       transcriptVisualKeyboardIndicatorStyle,
       transcriptVisualKeyboardIndicatorWidth,
       transitionDuration,
-      transitionEasing
+      transitionEasing,
+      typingAnimationBackgroundImage,
+      typingAnimationHeight,
+      typingAnimationWidth,
+      userAvatarBackgroundColor,
+      videoHeight
     } = styleOptions;
 
     let bundleStyleProps = '';
@@ -116,54 +195,115 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
 .${webchatCustomPropertiesClass}.${randomClass} {
   display: contents;
   /* From component */
+  ${CustomPropertyNames.BackgroundAvatar}: ${botAvatarBackgroundColor || accent};
+  ${CustomPropertyNames.BackgroundAvatarUser}: ${userAvatarBackgroundColor || accent};
   ${CustomPropertyNames.BackgroundBubble}: ${bubbleBackground};
   ${CustomPropertyNames.BackgroundBubbleUser}: ${bubbleFromUserBackground};
+  ${CustomPropertyNames.BackgroundImageSpinnerAnimation}: ${spinnerAnimationBackgroundImage || `url('${getDefaultSpinnerAnimationImageURL()}')`};
+  ${CustomPropertyNames.BackgroundImageTypingAnimation}: ${typingAnimationBackgroundImage || `url('${getDefaultTypingAnimationImageURL()}')`};
+  ${CustomPropertyNames.BackgroundRoot}: ${orUnset(backgroundColor)};
+  ${CustomPropertyNames.BackgroundSendBox}: ${sendBoxBackground};
+  ${CustomPropertyNames.BackgroundSendBoxButtonShade}: ${orUnset(sendBoxButtonShadeColor)};
+  ${CustomPropertyNames.BackgroundSendBoxButtonShadeActive}: ${orUnset(sendBoxButtonShadeColorOnActive)};
+  ${CustomPropertyNames.BackgroundSendBoxButtonShadeDisabled}: ${orUnset(sendBoxButtonShadeColorOnDisabled)};
+  ${CustomPropertyNames.BackgroundSendBoxButtonShadeFocus}: ${orUnset(sendBoxButtonShadeColorOnFocus)};
+  ${CustomPropertyNames.BackgroundSendBoxButtonShadeHover}: ${orUnset(sendBoxButtonShadeColorOnHover)};
+  ${CustomPropertyNames.BackgroundToastError}: ${toastErrorBackgroundColor};
+  ${CustomPropertyNames.BackgroundToastInfo}: ${toastInfoBackgroundColor};
+  ${CustomPropertyNames.BackgroundToastSuccess}: ${toastSuccessBackgroundColor};
+  ${CustomPropertyNames.BackgroundToastWarn}: ${toastWarnBackgroundColor};
   ${CustomPropertyNames.BackgroundTranscriptOverlayButton}: ${transcriptOverlayButtonBackground};
   ${CustomPropertyNames.BackgroundTranscriptOverlayButtonDisabled}: ${transcriptOverlayButtonBackgroundOnDisabled};
-  ${CustomPropertyNames.BackgroundTranscriptOverlayButtonFocus}: ${transcriptOverlayButtonBackgroundOnFocus};
-  ${CustomPropertyNames.BackgroundTranscriptOverlayButtonHover}: ${transcriptOverlayButtonBackgroundOnHover};
+  ${CustomPropertyNames.BackgroundTranscriptOverlayButtonFocus}: ${orUnset(transcriptOverlayButtonBackgroundOnFocus)};
+  ${CustomPropertyNames.BackgroundTranscriptOverlayButtonHover}: ${orUnset(transcriptOverlayButtonBackgroundOnHover)};
   ${CustomPropertyNames.BackgroundTranscriptTerminator}: ${transcriptTerminatorBackgroundColor};
   ${CustomPropertyNames.BorderAnimationColor1}: ${borderAnimationColor1};
   ${CustomPropertyNames.BorderAnimationColor2}: ${borderAnimationColor2};
   ${CustomPropertyNames.BorderAnimationColor3}: ${borderAnimationColor3};
+  ${CustomPropertyNames.BorderBottomSendBox}: ${toLength(sendBoxBorderBottom)};
   ${CustomPropertyNames.BorderColorBubble}: ${bubbleBorderColor};
   ${CustomPropertyNames.BorderColorBubbleUser}: ${bubbleFromUserBorderColor};
+  ${CustomPropertyNames.BorderColorSendBoxButtonKeyboardFocusIndicator}: ${orUnset(sendBoxButtonKeyboardFocusIndicatorBorderColor)};
+  ${CustomPropertyNames.BorderColorToastSeparator}: ${toastSeparatorColor};
+  ${CustomPropertyNames.BorderLeftSendBox}: ${toLength(sendBoxBorderLeft)};
+  ${CustomPropertyNames.BorderRadiusAvatar}: ${toLength(avatarBorderRadius)};
   ${CustomPropertyNames.BorderRadiusBubble}: ${bubbleBorderRadius}px;
   ${CustomPropertyNames.BorderRadiusBubbleUser}: ${bubbleFromUserBorderRadius}px;
+  ${CustomPropertyNames.BorderRadiusSendBoxButtonKeyboardFocusIndicator}: ${toLength(sendBoxButtonKeyboardFocusIndicatorBorderRadius)};
+  ${CustomPropertyNames.BorderRadiusSendBoxButtonShade}: ${toLength(sendBoxButtonShadeBorderRadius)};
   ${CustomPropertyNames.BorderRadiusTranscriptTerminator}: ${transcriptTerminatorBorderRadius}px;
+  ${CustomPropertyNames.BorderRightSendBox}: ${toLength(sendBoxBorderRight)};
   ${CustomPropertyNames.BorderStyleBubble}: ${bubbleBorderStyle};
   ${CustomPropertyNames.BorderStyleBubbleUser}: ${bubbleFromUserBorderStyle};
+  ${CustomPropertyNames.BorderStyleSendBoxButtonKeyboardFocusIndicator}: ${orUnset(sendBoxButtonKeyboardFocusIndicatorBorderStyle)};
   ${CustomPropertyNames.BorderStyleTranscriptActivityVisualKeyboardIndicator}: ${transcriptActivityVisualKeyboardIndicatorStyle};
   ${CustomPropertyNames.BorderStyleTranscriptVisualKeyboardIndicator}: ${transcriptVisualKeyboardIndicatorStyle};
+  ${CustomPropertyNames.BorderTopSendBox}: ${toLength(sendBoxBorderTop)};
   ${CustomPropertyNames.BorderWidthBubble}: ${bubbleBorderWidth}px;
   ${CustomPropertyNames.BorderWidthBubbleUser}: ${bubbleFromUserBorderWidth}px;
+  ${CustomPropertyNames.BorderWidthSendBoxButtonKeyboardFocusIndicator}: ${toLength(sendBoxButtonKeyboardFocusIndicatorBorderWidth)};
   ${CustomPropertyNames.BorderWidthTranscriptActivityVisualKeyboardIndicator}: ${transcriptActivityVisualKeyboardIndicatorWidth}px;
   ${CustomPropertyNames.BorderWidthTranscriptVisualKeyboardIndicator}: ${transcriptVisualKeyboardIndicatorWidth}px;
   ${CustomPropertyNames.ColorAccent}: ${accent};
   ${CustomPropertyNames.ColorBubble}: ${bubbleTextColor};
   ${CustomPropertyNames.ColorBubbleUser}: ${bubbleFromUserTextColor};
+  ${CustomPropertyNames.ColorConnectivityFailed}: ${failedConnectivity};
+  ${CustomPropertyNames.ColorConnectivitySlow}: ${slowConnectivity};
+  ${CustomPropertyNames.ColorMicrophoneButtonDictating}: ${orUnset(microphoneButtonColorOnDictate)};
+  ${CustomPropertyNames.ColorNotificationText}: ${notificationText};
+  ${CustomPropertyNames.ColorSendBox}: ${sendBoxTextColor};
+  ${CustomPropertyNames.ColorSendBoxButton}: ${sendBoxButtonColor || subtle};
+  ${CustomPropertyNames.ColorSendBoxButtonActive}: ${orUnset(sendBoxButtonColorOnActive)};
+  ${CustomPropertyNames.ColorSendBoxButtonDisabled}: ${orUnset(sendBoxButtonColorOnDisabled)};
+  ${CustomPropertyNames.ColorSendBoxButtonFocus}: ${orUnset(sendBoxButtonColorOnFocus)};
+  ${CustomPropertyNames.ColorSendBoxButtonHover}: ${orUnset(sendBoxButtonColorOnHover)};
+  ${CustomPropertyNames.ColorSendBoxDisabled}: ${sendBoxDisabledTextColor || subtle};
+  ${CustomPropertyNames.ColorSendBoxPlaceholder}: ${sendBoxPlaceholderColor || subtle};
   ${CustomPropertyNames.ColorSubtle}: ${subtle};
   ${CustomPropertyNames.ColorTimestamp}: ${timestampColor || subtle};
+  ${CustomPropertyNames.ColorToastError}: ${toastErrorColor};
+  ${CustomPropertyNames.ColorToastInfo}: ${toastInfoColor};
+  ${CustomPropertyNames.ColorToastSuccess}: ${toastSuccessColor};
+  ${CustomPropertyNames.ColorToastWarn}: ${toastWarnColor};
   ${CustomPropertyNames.ColorTranscriptActivityVisualKeyboardIndicator}: ${transcriptActivityVisualKeyboardIndicatorColor};
   ${CustomPropertyNames.ColorTranscriptOverlayButton}: ${transcriptOverlayButtonColor};
   ${CustomPropertyNames.ColorTranscriptOverlayButtonDisabled}: ${transcriptOverlayButtonColorOnDisabled};
-  ${CustomPropertyNames.ColorTranscriptOverlayButtonFocus}: ${transcriptOverlayButtonColorOnFocus || 'unset'};
-  ${CustomPropertyNames.ColorTranscriptOverlayButtonHover}: ${transcriptOverlayButtonColorOnHover || 'unset'};
+  ${CustomPropertyNames.ColorTranscriptOverlayButtonFocus}: ${orUnset(transcriptOverlayButtonColorOnFocus)};
+  ${CustomPropertyNames.ColorTranscriptOverlayButtonHover}: ${orUnset(transcriptOverlayButtonColorOnHover)};
   ${CustomPropertyNames.ColorTranscriptTerminator}: ${transcriptTerminatorColor};
   ${CustomPropertyNames.ColorTranscriptVisualKeyboardIndicator}: ${transcriptVisualKeyboardIndicatorColor};
   ${CustomPropertyNames.FontMonospace}: ${monospaceFont};
   ${CustomPropertyNames.FontPrimary}: ${primaryFont};
+  ${CustomPropertyNames.FontSizeConnectivity}: ${toLength(connectivityTextSize)};
+  ${CustomPropertyNames.FontSizeScrollToEndButton}: ${toLength(scrollToEndButtonFontSize)};
   ${CustomPropertyNames.FontSizeSmall}: ${fontSizeSmall};
+  ${CustomPropertyNames.FontSizeToast}: ${toLength(toastFontSize)};
   ${CustomPropertyNames.FontSizeTranscriptTerminator}: ${transcriptTerminatorFontSize}px;
+  ${CustomPropertyNames.HeightRoot}: ${toLength(rootHeight)};
+  ${CustomPropertyNames.HeightSpinnerAnimation}: ${toLength(spinnerAnimationHeight)};
+  ${CustomPropertyNames.HeightToaster}: ${toLength(toasterHeight)};
+  ${CustomPropertyNames.HeightTypingAnimation}: ${toLength(typingAnimationHeight)};
+  ${CustomPropertyNames.HeightVideo}: ${toLength(videoHeight)};
   ${CustomPropertyNames.IconURLExternalLink}: ${markdownExternalLinkIconImage};
+  ${CustomPropertyNames.InsetSendBoxButtonKeyboardFocusIndicator}: ${toLength(sendBoxButtonKeyboardFocusIndicatorInset)};
+  ${CustomPropertyNames.InsetSendBoxButtonShade}: ${toLength(sendBoxButtonShadeInset)};
+  ${CustomPropertyNames.MarginBlockConnectivity}: ${toLength(connectivityMarginTopBottom)};
+  ${CustomPropertyNames.MarginInlineConnectivity}: ${toLength(connectivityMarginLeftRight)};
+  ${CustomPropertyNames.MarginSpinnerAnimation}: ${toLength(spinnerAnimationPadding)};
   ${CustomPropertyNames.MaxHeightImageBubble}: ${bubbleImageMaxHeight}px;
+  ${CustomPropertyNames.MaxHeightSendBox}: ${toLength(sendBoxMaxHeight)};
   ${CustomPropertyNames.MaxHeightSendBoxAttachmentBar}: ${sendBoxAttachmentBarMaxHeight}px;
+  ${CustomPropertyNames.MaxHeightToaster}: ${toLength(toasterMaxHeight)};
+  ${CustomPropertyNames.MaxHeightToasterSingular}: ${toLength(toasterSingularMaxHeight)};
   ${CustomPropertyNames.MaxWidthAttachmentBubble}: ${bubbleAttachmentMaxWidth}px;
   ${CustomPropertyNames.MinWidthAttachmentBubble}: ${bubbleAttachmentMinWidth}px;
   ${CustomPropertyNames.MaxWidthMessageBubble}: ${bubbleMessageMaxWidth}px;
   ${CustomPropertyNames.MinWidthMessageBubble}: ${bubbleMessageMinWidth}px;
   ${CustomPropertyNames.MinHeightBubble}: ${bubbleMinHeight}px;
   ${CustomPropertyNames.MinHeightImageBubble}: ${bubbleImageMinHeight}px;
+  ${CustomPropertyNames.MinHeightSendBox}: ${toLength(sendBoxHeight)};
+  ${CustomPropertyNames.PaddingBlockToastText}: ${toLength(toastTextPadding)};
+  ${CustomPropertyNames.PaddingConnectivityIcon}: ${toLength(connectivityIconPadding)};
   ${CustomPropertyNames.PaddingRegular}: ${paddingRegular}px;
   ${CustomPropertyNames.SizeAvatar}: ${avatarSize}px;
   ${CustomPropertyNames.SizeBubbleNub}: ${bubbleNubSize === undefined ? 'unset' : `${bubbleNubSize}px`};
@@ -172,7 +312,12 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   ${CustomPropertyNames.SpaceBubbleNubUser}: ${bubbleFromUserNubOffset}px;
   ${CustomPropertyNames.TransitionDuration}: ${transitionDuration};
   ${CustomPropertyNames.TransitionEasing}: ${transitionEasing};
+  ${CustomPropertyNames.WidthRoot}: ${toLength(rootWidth)};
+  ${CustomPropertyNames.WidthSpinnerAnimation}: ${toLength(spinnerAnimationWidth)};
+  ${CustomPropertyNames.WidthToastIcon}: ${toLength(toastIconWidth)};
+  ${CustomPropertyNames.WidthTypingAnimation}: ${toLength(typingAnimationWidth)};
   ${CustomPropertyNames.WordBreakMessageActivity}: ${messageActivityWordBreak};
+  ${CustomPropertyNames.ZIndexRoot}: ${rootZIndex ?? 'unset'}; /* Not orUnset(): 0 stays 0. */
   /* From bundle */
   ${bundleStyleProps}
 }
