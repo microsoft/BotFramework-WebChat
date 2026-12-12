@@ -1,12 +1,17 @@
 /* eslint complexity: ["error", 30] */
 
-import { hooks } from 'botframework-webchat-api';
+import {
+  useCarouselItemContainerRef,
+  useCarouselScrollableRef,
+  useCarouselScrollToIndex
+} from '@msinternal/botframework-webchat-component-carousel';
+import { validateProps, type InferReactProps } from '@msinternal/botframework-webchat-react-valibot';
 import { useStyles } from '@msinternal/botframework-webchat-styles/react';
-import { validateProps } from '@msinternal/botframework-webchat-react-valibot';
-import { useItemContainerCallbackRef, useScrollableCallbackRef, useScrollTo } from 'react-film';
+import { hooks } from 'botframework-webchat-api';
+import { type WebChatActivity } from 'botframework-webchat-core';
 import cx from 'classnames';
-import React, { useCallback } from 'react';
-import { any, array, boolean, function_, literal, object, optional, pipe, readonly, string, union } from 'valibot';
+import React, { memo, useCallback, type FocusEvent, type KeyboardEvent, type ReactNode } from 'react';
+import { boolean, custom, function_, is, literal, object, optional, pipe, readonly, string, union } from 'valibot';
 
 import Bubble from './Bubble';
 import CarouselFilmStripAttachment from './CarouselFilmStripAttachment';
@@ -27,35 +32,34 @@ const CONTROLS_WITHOUT_ARROW_KEYS_SELECTOR =
 
 const carouselFilmStripPropsSchema = pipe(
   object({
-    activity: pipe(
-      object({
-        attachments: optional(array(any())),
-        channelData: optional(
-          pipe(
-            object({
-              messageBack: optional(pipe(object({ displayText: optional(string()) }), readonly()))
-            }),
-            readonly()
-          )
-        ),
-        from: pipe(object({ role: string() }), readonly()),
-        text: optional(string()),
-        textFormat: optional(string()),
-        timestamp: optional(string())
-      }),
-      readonly()
-    ),
+    activity: custom<WebChatActivity>(value => is(object({}), value)),
     className: optional(string()),
     hideTimestamp: optional(boolean()),
-    renderActivityStatus: optional(union([literal(false), function_()])),
-    renderAttachment: function_(),
-    renderAvatar: optional(union([literal(false), function_()])),
+    // Legacy render functions use `custom()` to keep their signatures, as `createActivityPolymiddlewareFromLegacy.tsx`
+    // does: `pipe(function_(), args(), returns())` would type them as `(...args: unknown[]) => unknown`.
+    renderActivityStatus: optional(
+      union([
+        literal(false),
+        custom<(options: { readonly hideTimestamp: boolean }) => ReactNode>(value => is(function_(), value))
+      ])
+    ),
+    renderAttachment: custom<
+      (options: { readonly activity: WebChatActivity; readonly attachment: unknown }) => ReactNode
+    >(value => is(function_(), value)),
+    renderAvatar: optional(
+      union([
+        literal(false),
+        custom<(options: { readonly activity: WebChatActivity }) => ReactNode>(value => is(function_(), value))
+      ])
+    ),
     showCallout: optional(boolean())
   }),
   readonly()
 );
 
-const CarouselFilmStrip = props => {
+type CarouselFilmStripProps = InferReactProps<typeof carouselFilmStripPropsSchema>;
+
+function CarouselFilmStrip(props: CarouselFilmStripProps) {
   const {
     activity,
     className = '',
@@ -74,32 +78,34 @@ const CarouselFilmStrip = props => {
   const showActivityStatus = typeof renderActivityStatus === 'function';
   const classNames = useStyles(styles);
 
-  const itemContainerCallbackRef = useItemContainerCallbackRef();
-  const scrollableCallbackRef = useScrollableCallbackRef();
-  const scrollTo = useScrollTo();
+  const itemContainerRef = useCarouselItemContainerRef();
+  const scrollableRef = useCarouselScrollableRef();
+  const scrollToIndex = useCarouselScrollToIndex();
 
-  // When the keyboard moves the focus into a card from outside of it (TAB or SHIFT-TAB), center the card with react-film,
+  // When the keyboard moves the focus into a card from outside of it (TAB or SHIFT-TAB), center the card,
   // as LEFT/RIGHT do, instead of leaving it partially visible. Clicking a card or button is not :focus-visible and does not
   // scroll; text inputs are, so the card is centered for typing.
   const handleAttachmentsFocus = useCallback(
-    ({ currentTarget, relatedTarget, target }) => {
+    ({ currentTarget, relatedTarget, target }: FocusEvent<HTMLUListElement>) => {
       const cards = Array.from(currentTarget.children);
 
       const index = cards.findIndex(card => card.contains(target));
 
-      ~index && !cards[+index].contains(relatedTarget) && target.matches(':focus-visible') && scrollTo(() => index);
+      ~index && !cards[+index].contains(relatedTarget) && target.matches(':focus-visible') && scrollToIndex(index);
     },
-    [scrollTo]
+    [scrollToIndex]
   );
 
   // When a card itself has focus (not a control inside it), LEFT/RIGHT move the focus to the previous/next card
   // (mirrored in RTL), HOME/END to the first/last card. This is a shortcut: every card is still a tab stop.
   const handleAttachmentsKeyDown = useCallback(
-    event => {
+    (event: KeyboardEvent<HTMLUListElement>) => {
       const { altKey, ctrlKey, currentTarget, key, metaKey, shiftKey, target } = event;
-      const cards = Array.from(currentTarget.children);
+      const cards = Array.from(currentTarget.children).filter(
+        (card): card is HTMLElement => card instanceof HTMLElement
+      );
 
-      const index = cards.indexOf(target);
+      const index = cards.findIndex(card => card === target);
       const rtl = direction === 'rtl';
 
       if (altKey || ctrlKey || metaKey || shiftKey) {
@@ -108,8 +114,9 @@ const CarouselFilmStrip = props => {
 
       if (!~index) {
         // On a button, link, or checkbox inside a card, LEFT/RIGHT do nothing. Otherwise, the browser would scroll the
-        // carousel and react-film would center the card again, or, on a held key, scroll the control out of view.
+        // carousel, possibly to the next snap position, and scroll the control out of view.
         (key === 'ArrowLeft' || key === 'ArrowRight') &&
+          target instanceof Element &&
           target.matches(CONTROLS_WITHOUT_ARROW_KEYS_SELECTOR) &&
           event.preventDefault();
 
@@ -143,23 +150,18 @@ const CarouselFilmStrip = props => {
 
       event.preventDefault();
 
-      // Center the card with react-film, as the flippers do, instead of the native scroll on focus.
+      // Center the card, as the flippers do, instead of the native scroll on focus.
       cards[+nextIndex].focus({ preventScroll: true });
-      scrollTo(() => nextIndex);
+      scrollToIndex(nextIndex);
     },
-    [direction, scrollTo]
+    [direction, scrollToIndex]
   );
 
-  const {
-    attachments = [],
-    channelData: { messageBack: { displayText: messageBackDisplayText } = {} } = {},
-    from: { role } = {},
-    text,
-    textFormat
-  } = activity;
+  const isMessageOrTyping = activity.type === 'message' || activity.type === 'typing';
 
-  const activityDisplayText = messageBackDisplayText || text;
-  const fromUser = role === 'user';
+  const activityDisplayText = isMessageOrTyping && (activity.channelData?.messageBack?.displayText || activity.text);
+  const attachments = (isMessageOrTyping && activity.attachments) || [];
+  const fromUser = activity.from?.role === 'user';
 
   const [greetingAlt] = useLocalizeActivityGreetingAlt()(activity);
 
@@ -198,7 +200,7 @@ const CarouselFilmStrip = props => {
         'react-film__filmstrip',
         className
       )}
-      ref={scrollableCallbackRef}
+      ref={scrollableRef}
     >
       <div className={classNames['carousel-filmstrip__main']}>
         <div className={classNames['carousel-filmstrip__avatar-gutter']}>
@@ -215,13 +217,13 @@ const CarouselFilmStrip = props => {
               <Bubble
                 className={classNames['carousel-filmstrip__bubble']}
                 fromUser={fromUser}
-                nub={showNub || ((hasAvatar || hasNub) && 'hidden')}
+                nub={showNub || (hasAvatar || hasNub ? 'hidden' : false)}
               >
                 {renderAttachment({
                   activity,
                   attachment: {
                     content: activityDisplayText,
-                    contentType: textFormatToContentType(textFormat)
+                    contentType: textFormatToContentType('textFormat' in activity ? activity.textFormat : undefined)
                   }
                 })}
               </Bubble>
@@ -235,7 +237,7 @@ const CarouselFilmStrip = props => {
                 className={cx(classNames['carousel-filmstrip__attachments'], 'react-film__filmstrip__list')}
                 onFocus={handleAttachmentsFocus}
                 onKeyDown={handleAttachmentsKeyDown}
-                ref={itemContainerCallbackRef}
+                ref={itemContainerRef}
               >
                 {attachments.map((attachment, index) => (
                   <CarouselFilmStripAttachment
@@ -268,6 +270,9 @@ const CarouselFilmStrip = props => {
       )}
     </div>
   );
-};
+}
 
-export default CarouselFilmStrip;
+CarouselFilmStrip.displayName = 'CarouselFilmStrip';
+
+export default memo(CarouselFilmStrip);
+export { carouselFilmStripPropsSchema, type CarouselFilmStripProps };
