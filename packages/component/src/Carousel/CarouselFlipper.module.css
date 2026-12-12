@@ -84,13 +84,19 @@
   }
 
   &:focus .carousel-flipper__body {
-    background-color: var(--webchat__background--transcript-overlay-button-focus);
+    background-color: var(
+      --webchat__background--transcript-overlay-button-focus,
+      var(--webchat__background--transcript-overlay-button)
+    );
     color: var(--webchat__color--transcript-overlay-button-focus, var(--webchat__color--transcript-overlay-button));
     transition-duration: 0s;
   }
 
   &:hover .carousel-flipper__body {
-    background-color: var(--webchat__background--transcript-overlay-button-hover);
+    background-color: var(
+      --webchat__background--transcript-overlay-button-hover,
+      var(--webchat__background--transcript-overlay-button)
+    );
     color: var(--webchat__color--transcript-overlay-button-hover, var(--webchat__color--transcript-overlay-button));
     transition-duration: 0s;
   }

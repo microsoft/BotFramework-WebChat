@@ -8,15 +8,15 @@ This package contains the source code for the embed page at https://webchat.botf
 
 Web Chat offers multiple levels of integration options. In this package, we focus on embedding an `<iframe>` element in your web page.
 
-`<iframe>` is the simplest way to connect your website to Azure Bot Services. If you prefer more advanced features or customization options, please refer to the [migration guide](https://github.com/microsoft/BotFramework-WebChat/blob/main/README.md#migrating-from-v3-to-v4-of-web-chat) for details.
+`<iframe>` is the simplest way to connect your website to Azure Bot Services. If you prefer more advanced features or customization options, please refer to the [migration guide](https://github.com/microsoft/BotFramework-WebChat/blob/main/docs/MIGRATION.md) for details.
 
 There are a few features unique to `<iframe>`:
 
--  Reading configurations from Azure Bot Services
--  Simplified version selection
-   -  Based on the versions you selected (latest, specific major, or specific minor), the most recent Web Chat client of that major and minor version will be served with the latest security fixes
-   -  Please refer to the [I want to go back documentation](#i-want-to-go-back-to-previous-versions-of-web-chat) to specify the version you want to use
--  This creates the same experience as the "Test in Web Chat" blade in Azure Portal
+- Reading configurations from Azure Bot Services
+- Simplified version selection
+   - Based on the versions you selected (latest, specific major, or specific minor), the most recent Web Chat client of that major and minor version will be served with the latest security fixes
+   - Please refer to the [I want to go back documentation](#i-want-to-go-back-to-previous-versions-of-web-chat) to specify the version you want to use
+- This creates the same experience as the "Test in Web Chat" blade in Azure Portal
 
 ## How to use
 
@@ -73,8 +73,8 @@ curl https://cdn.botframework.com/botframework-webchat/4.3.0/webchat.js | openss
 
 There are two public surfaces to test:
 
--  Embed page (i.e. https://webchat.botframework.com/embed/your-bot-id)
--  Azure Portal "Test in Web Chat" blade
+- Embed page (i.e. https://webchat.botframework.com/embed/your-bot-id)
+- Azure Portal "Test in Web Chat" blade
 
 #### Testing the embed page locally
 
@@ -140,15 +140,14 @@ You can use `<iframe>` to host any published version 4.x of v4 Web Chat
 
 You can specify any `<iframe>` 4.x version of Web Chat on your app.
 
--  Majors
-   -  `4` will serve the latest minor version of `4.*`. At the time this document was created, that version was `4.3.0`
--  Minors
-   -  `4.2` will serve the latest patch version of `4.2.*`. At the time this document was created, it is `4.2.0`
--  Other
+- Majors
+   - `4` will serve the latest minor version of `4.*`. At the time this document was created, that version was `4.3.0`
+- Minors
+   - `4.2` will serve the latest patch version of `4.2.*`. At the time this document was created, it is `4.2.0`
+- Other
+   - versions `3` and older are no longer available via embed. To use one of these versions on your app, please use the CDN of Web Chat in your HTML. See samples [01.getting-started/a.full-bundle](https://github.com/microsoft/BotFramework-WebChat/tree/main/samples/01.getting-started/a.full-bundle) and [00.migration/a.v3-to-v4](https://github.com/microsoft/BotFramework-WebChat/tree/main/samples/00.migration/a.v3-to-v4) to learn more.
 
-   -  versions `3` and older are no longer available via embed. To use one of these versions on your app, please use the CDN of Web Chat in your HTML. See samples [01.getting-started/a.full-bundle](https://github.com/microsoft/BotFramework-WebChat/tree/main/samples/01.getting-started/a.full-bundle) and [00.migration/a.v3-to-v4](https://github.com/microsoft/BotFramework-WebChat/tree/main/samples/00.migration/a.v3-to-v4) to learn more.
-
-   -  Pre-v3, legacy versions of Web Chat are maintained at [`botframework-webchat@legacy`](https://www.npmjs.com/package/botframework-webchat/v/legacy), latest is 0.15.1
+   - Pre-v3, legacy versions of Web Chat are maintained at [`botframework-webchat@legacy`](https://www.npmjs.com/package/botframework-webchat/v/legacy), latest is 0.15.1
 
 Specifying patch versions (e.g. `4.2.1`) is not supported. This is because patch versions are for important security fixes. Patches will be rolled out to users who are on the same minor version, and we guarantee that security fixes will not introduce breaking changes.
 
@@ -175,12 +174,12 @@ When a new version of Web Chat is released, the servicing plan in this repositor
 
 ### Embed history
 
--  Web Chat v4 embed supports multiple versions of Web Chat (backwards- and forwards-compatible)
-   -  The latest version is maintained at [`botframework-webchat@latest`](https://www.npmjs.com/package/botframework-webchat/)
-   -  v3 is maintained at [`botframework-webchat@legacy`](https://www.npmjs.com/package/botframework-webchat/v/legacy), and latest is 0.15
--  Legacy Web Chat 0.11.4:
-   -  Uses Adaptive Cards 0.6.1
-   -  OAuth card is not supported
-   -  Is maintained at [`botframework-webchat@ibiza`](https://www.npmjs.com/package/botframework-webchat/v/ibiza)
-   -  Note: 0.11.4 is not the latest version of Web Chat v3, the latest is 0.15.1
--  Web Chat v1 was written in ASP.NET and Angular
+- Web Chat v4 embed supports multiple versions of Web Chat (backwards- and forwards-compatible)
+   - The latest version is maintained at [`botframework-webchat@latest`](https://www.npmjs.com/package/botframework-webchat/)
+   - v3 is maintained at [`botframework-webchat@legacy`](https://www.npmjs.com/package/botframework-webchat/v/legacy), and latest is 0.15
+- Legacy Web Chat 0.11.4:
+   - Uses Adaptive Cards 0.6.1
+   - OAuth card is not supported
+   - Is maintained at [`botframework-webchat@ibiza`](https://www.npmjs.com/package/botframework-webchat/v/ibiza)
+   - Note: 0.11.4 is not the latest version of Web Chat v3, the latest is 0.15.1
+- Web Chat v1 was written in ASP.NET and Angular

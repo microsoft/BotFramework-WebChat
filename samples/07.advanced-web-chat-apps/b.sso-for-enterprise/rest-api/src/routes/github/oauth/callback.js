@@ -30,7 +30,7 @@ module.exports = async (req, res) => {
       GITHUB_OAUTH_CLIENT_SECRET,
       code,
       GITHUB_OAUTH_REDIRECT_URI,
-      generateOAuthState(seed, GITHUB_OAUTH_STATE_SALT)
+      await generateOAuthState(seed, GITHUB_OAUTH_STATE_SALT)
     );
 
     data = { access_token: accessToken };

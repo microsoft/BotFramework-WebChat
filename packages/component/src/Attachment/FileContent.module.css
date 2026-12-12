@@ -1,0 +1,40 @@
+:global(.webchat) .fileContent {
+  color: var(--webchat__color--bubble);
+  display: flex;
+  font-family: var(--webchat__font--primary);
+  padding: var(--webchat__padding--regular);
+
+  .fileContent__badge {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    justify-content: center;
+  }
+
+  .fileContent__buttonLink {
+    align-items: center;
+    color: var(--webchat__color--bubble);
+    display: flex;
+    flex: 1;
+    text-decoration: none;
+
+    &:focus {
+      background-color: rgba(0, 0, 0, 0.1);
+    }
+  }
+
+  .fileContent__downloadIcon {
+    color: var(--webchat__color--accent);
+    font-size: 33px;
+    margin-inline-start: var(--webchat__padding--regular);
+    padding: var(--webchat__padding--regular);
+  }
+
+  .fileContent__fileName {
+    color: var(--webchat__color--accent);
+  }
+
+  .fileContent__size {
+    --webchat-preserve-reason: target-class;
+  }
+}

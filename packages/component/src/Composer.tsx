@@ -1,7 +1,9 @@
 /* eslint-disable react/require-default-props */
 
 import { singleToArray } from '@msinternal/botframework-webchat-base/utils';
-import { useMemoIterable } from '@msinternal/botframework-webchat-react-hooks';
+import { createKeyedStore, useKeyedStoreValue, useMemoIterable } from '@msinternal/botframework-webchat-react-hooks';
+import { validateProps } from '@msinternal/botframework-webchat-react-valibot';
+import { useStyles, webChatPrefixedClassName } from '@msinternal/botframework-webchat-styles/react';
 import {
   Composer as APIComposer,
   AttachmentForScreenReaderMiddleware,
@@ -24,9 +26,9 @@ import { DecoratorComposer, type DecoratorMiddleware } from 'botframework-webcha
 import { type LegacyActivityMiddleware, type Polymiddleware } from 'botframework-webchat-api/middleware.js';
 import { StoreDebugAPIRegistry, type StoreDebugAPI } from 'botframework-webchat-core/internal.js';
 import classNames from 'classnames';
-import PropTypes from 'prop-types';
 import React, { memo, useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { Composer as SayComposer } from 'react-say';
+import { any, function_, literal, nullish, object, optional, pipe, readonly, string, union } from 'valibot';
 
 import createDefaultAttachmentMiddleware from './Attachment/createMiddleware';
 import BuiltInDecorator from './BuiltInDecorator';
@@ -67,6 +69,8 @@ import { type FocusTranscriptInit } from './types/internal/FocusTranscriptInit';
 import downscaleImageToDataURL from './Utils/downscaleImageToDataURL';
 import mapMap from './Utils/mapMap';
 
+import styles from './Composer.module.css';
+
 const { useGetActivityByKey, useReferenceGrammarID, useStyleOptions, useTrackException } = hooks;
 
 function styleSetToEmotionObjects(styleToEmotionObject, styleSet) {
@@ -79,23 +83,10 @@ type ComposerCoreUIProps = {
   readonly storeDebugAPI?: StoreDebugAPI | undefined;
 };
 
-const ROOT_STYLE = {
-  '&.webchat__css-custom-properties': {
-    '& .webchat__live-region': {
-      color: 'transparent',
-      height: 1,
-      overflow: 'hidden',
-      position: 'absolute',
-      top: 0,
-      whiteSpace: 'nowrap',
-      width: 1
-    }
-  }
-};
-
 const ComposerCoreUI = memo(({ children, nonce, storeDebugAPI }: ComposerCoreUIProps) => {
   const [{ assistiveTechnologyAnnouncementTransport, internalLiveRegionFadeAfter }] = useStyleOptions();
-  const rootClassName = useStyleToEmotionObject()(ROOT_STYLE) + '';
+  // Keeps the "webchat__css-custom-properties" class name.
+  const composerClassNames = useStyles(styles, webChatPrefixedClassName);
   const rootRef = useRef<HTMLDivElement>(null);
   const trackException = useTrackException();
 
@@ -130,7 +121,7 @@ const ComposerCoreUI = memo(({ children, nonce, storeDebugAPI }: ComposerCoreUIP
 
   return (
     <CSSCustomPropertiesContainer
-      className={classNames('webchat', 'webchat__css-custom-properties', rootClassName)}
+      className={classNames('webchat', composerClassNames['css-custom-properties'])}
       nonce={nonce}
       ref={rootRef}
     >
@@ -177,17 +168,42 @@ type ComposerCoreProps = Readonly<{
   webSpeechPonyfillFactory?: WebSpeechPonyfillFactory;
 }>;
 
-const ComposerCore = ({
-  children,
-  extraStyleSet,
-  nonce,
-  renderMarkdown,
-  storeDebugAPI,
-  styleSet,
-  suggestedActionsAccessKey = 'A a Å å',
-  webSpeechPonyfillFactory
-}: ComposerCoreProps) => {
-  const [dictateAbortable, setDictateAbortable] = useState();
+const composerCorePropsSchema = pipe(
+  object({
+    extraStyleSet: optional(any()),
+    nonce: optional(string()),
+    // `false` disables Markdown, `null` in __tests__/html2/markdown/renderMarkdown.null.html.
+    renderMarkdown: nullish(union([literal(false), function_()])),
+    styleSet: optional(any()),
+    suggestedActionsAccessKey: optional(union([literal(false), string()])),
+    webSpeechPonyfillFactory: optional(function_())
+  }),
+  readonly()
+);
+
+const ComposerCore = (props: ComposerCoreProps) => {
+  // The TypeScript type is richer than the schema, the schema validates what the `propTypes` did.
+  validateProps(composerCorePropsSchema, props);
+
+  const {
+    children,
+    extraStyleSet,
+    nonce,
+    renderMarkdown,
+    storeDebugAPI,
+    styleSet,
+    suggestedActionsAccessKey = 'A a Å å',
+    webSpeechPonyfillFactory
+  } = props;
+
+  // A store, not a state: the store updates of the same dictation progress (e.g. dictate state) re-render at sync priority
+  // on React 18 and later, and a state would render later, with the microphone button disabled in between.
+  const dictateAbortableStore = useMemo(() => createKeyedStore<boolean>(), []);
+  const [dictateAbortable] = useKeyedStoreValue(dictateAbortableStore, 'abortable');
+  const setDictateAbortable = useCallback(
+    (abortable: boolean) => dictateAbortableStore.set('abortable', abortable),
+    [dictateAbortableStore]
+  );
   const [referenceGrammarID] = useReferenceGrammarID();
   const [styleOptions] = useStyleOptions();
   const focusTranscriptCallbacksRef = useRef<((init: FocusTranscriptInit) => Promise<void>)[]>([]);
@@ -320,16 +336,8 @@ const ComposerCore = ({
   );
 };
 
-ComposerCore.propTypes = {
-  extraStyleSet: PropTypes.any,
-  nonce: PropTypes.string,
-  renderMarkdown: PropTypes.func,
-  styleSet: PropTypes.any,
-  suggestedActionsAccessKey: PropTypes.oneOfType([PropTypes.oneOf([false]), PropTypes.string]),
-  webSpeechPonyfillFactory: PropTypes.func
-};
-
-type ComposerProps = APIComposerProps & ComposerCoreProps;
+// `ComposerCore` renders `children` as nodes, the render function of the API `<Composer>` is not supported here.
+type ComposerProps = Omit<APIComposerProps, 'children'> & ComposerCoreProps;
 
 const Composer = ({
   activityMiddleware,

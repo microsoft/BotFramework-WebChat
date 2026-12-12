@@ -11,11 +11,9 @@ const {
 
 // GET /api/github/oauth/authorize
 // Redirects the user to GitHub OAuth authorize page at https://github.com/login/oauth/authorize
-module.exports = (_, res) => {
-  const seed = random()
-    .toString(36)
-    .substr(2, 10);
-  const state = generateOAuthState(seed, GITHUB_OAUTH_STATE_SALT);
+module.exports = async (_, res) => {
+  const seed = random().toString(36).substr(2, 10);
+  const state = await generateOAuthState(seed, GITHUB_OAUTH_STATE_SALT);
   const params = new URLSearchParams({
     client_id: GITHUB_OAUTH_CLIENT_ID,
     redirect_uri: `${GITHUB_OAUTH_REDIRECT_URI}?${new URLSearchParams({ seed })}`,

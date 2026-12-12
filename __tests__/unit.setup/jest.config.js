@@ -46,10 +46,7 @@ const TRANSFORM_IGNORE_PACKAGES = [
 
   // Related to Adaptive Cards
   'adaptivecards',
-  'swiper',
-
-  // Related to Redux
-  '@redux-devtools/extension'
+  'swiper'
 ];
 
 module.exports = {
@@ -73,7 +70,8 @@ module.exports = {
     '<rootDir>/bundle/__tests__/types/__typescript__/',
     '<rootDir>/core/__tests__/types/__typescript__/',
     '<rootDir>/directlinespeech/__tests__/utilities/',
-    '<rootDir>/playground/'
+    '<rootDir>/playground/',
+    '<rootDir>/store/'
   ],
   transform: {
     '\\.m?[jt]sx?$': [
