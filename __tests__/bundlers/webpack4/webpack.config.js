@@ -18,7 +18,6 @@ const transpilePackages = [
   'microsoft-cognitiveservices-speech-sdk',
   'mime',
   'react-dictate-button',
-  'react-film',
   'swiper',
   'uuid',
   'valibot',
@@ -37,7 +36,7 @@ module.exports = {
       // Lets .mjs import named exports from CommonJS, like create-react-app@4.
       { include: /node_modules/u, test: /\.mjs$/u, type: 'javascript/auto' },
       {
-        // The innermost package in the path: "node_modules/react-film/node_modules/mime/…" is "mime".
+        // The innermost package in the path: "node_modules/botframework-webchat-core/node_modules/mime/…" is "mime".
         include: path => transpilePackages.includes(path.split(`${sep}node_modules${sep}`).pop().split(sep)[0]),
         test: /\.m?js$/u,
         use: {
