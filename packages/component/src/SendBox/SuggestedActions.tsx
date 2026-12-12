@@ -6,36 +6,22 @@ import {
   useCarouselState
 } from '@msinternal/botframework-webchat-component-carousel';
 import { reactNode, validateProps, type InferReactProps } from '@msinternal/botframework-webchat-react-valibot';
+import { useStyles, webChatPrefixedClassName } from '@msinternal/botframework-webchat-styles/react';
 import { hooks } from 'botframework-webchat-api';
-import classNames from 'classnames';
+import cx from 'classnames';
 import React, { Children, memo, useCallback, useRef } from 'react';
 import { object, optional, pipe, readonly, string } from 'valibot';
 
 import CarouselComposer from '../Carousel/CarouselComposer';
 import CarouselFlipper from '../Carousel/CarouselFlipper';
 import computeSuggestedActionText from '../Utils/computeSuggestedActionText';
-import { useStyleToEmotionObject } from '../hooks/internal/styleToEmotionObject';
 import useFocusWithin from '../hooks/internal/useFocusWithin';
 import useFocus from '../hooks/useFocus';
-import useStyleSet from '../hooks/useStyleSet';
 import RovingTabIndexComposer from '../providers/RovingTabIndex/RovingTabIndexComposer';
 import SuggestedAction from './SuggestedAction';
+import styles from './SuggestedActions.module.css';
 
 const { useDirection, useLocalizer, useStyleOptions, useSuggestedActionsHooks } = hooks;
-
-const ROOT_STYLE = {
-  '&.webchat__suggested-actions': {
-    '&.webchat__suggested-actions--flow-layout .webchat__suggested-actions__flow-box': {
-      display: 'flex',
-      flexWrap: 'wrap'
-    },
-
-    '&.webchat__suggested-actions--stack-layout .webchat__suggested-actions__stack': {
-      display: 'flex',
-      flexDirection: 'column'
-    }
-  }
-};
 
 const suggestedActionsContainerPropsSchema = pipe(
   object({
@@ -62,6 +48,7 @@ function SuggestedActionCarousel(props: SuggestedActionCarouselProps) {
 
   const [{ atEnd, atStart, overflowing, scrolling }] = useCarouselState();
   const [direction] = useDirection();
+  const classNames = useStyles(styles, webChatPrefixedClassName);
   const itemContainerRef = useCarouselItemContainerRef();
   const localize = useLocalizer();
   const scrollableRef = useCarouselScrollableRef();
@@ -69,9 +56,9 @@ function SuggestedActionCarousel(props: SuggestedActionCarouselProps) {
   // Unlike the attachment carousel, flippers are always shown: at the edge, they are disabled.
   // The `react-film__*` class names are deprecated and have no styles.
   return (
-    <div className="webchat__suggested-actions__carousel" dir={direction}>
+    <div className={classNames['suggested-actions__carousel']} dir={direction}>
       <div
-        className={classNames('webchat__suggested-actions__carousel-main', 'react-film__main', {
+        className={cx(classNames['suggested-actions__carousel-main'], 'react-film__main', {
           'react-film__main--scrolling': scrolling
         })}
       >
@@ -83,15 +70,15 @@ function SuggestedActionCarousel(props: SuggestedActionCarouselProps) {
           />
         )}
         <div
-          className={classNames('webchat__suggested-actions__carousel-filmstrip', 'react-film__filmstrip')}
+          className={cx(classNames['suggested-actions__carousel-filmstrip'], 'react-film__filmstrip')}
           ref={scrollableRef}
         >
           <ul
-            className={classNames('webchat__suggested-actions__carousel-list', 'react-film__filmstrip__list')}
+            className={cx(classNames['suggested-actions__carousel-list'], 'react-film__filmstrip__list')}
             ref={itemContainerRef}
           >
             {Children.map(children, child => (
-              <li className={classNames('webchat__suggested-actions__carousel-item', 'react-film__filmstrip__item')}>
+              <li className={cx(classNames['suggested-actions__carousel-item'], 'react-film__filmstrip__item')}>
                 {child}
               </li>
             ))}
@@ -110,10 +97,9 @@ SuggestedActionCarousel.displayName = 'SuggestedActionCarousel';
 function SuggestedActionCarouselContainer(props: SuggestedActionsContainerProps) {
   const { children, className, label } = validateProps(suggestedActionsContainerPropsSchema, props);
 
-  const [{ suggestedActions: suggestedActionsStyleSet }] = useStyleSet();
   const [direction] = useDirection();
+  const classNames = useStyles(styles, webChatPrefixedClassName);
   const ref = useRef<HTMLDivElement>(null);
-  const rootClassName = useStyleToEmotionObject()(ROOT_STYLE) + '';
 
   const [focusedWithin] = useFocusWithin(ref);
 
@@ -123,15 +109,13 @@ function SuggestedActionCarouselContainer(props: SuggestedActionsContainerProps)
     <div
       aria-label={label}
       aria-orientation="horizontal"
-      className={classNames(
-        'webchat__suggested-actions',
-        'webchat__suggested-actions--carousel-layout',
+      className={cx(
+        classNames['suggested-actions'],
+        classNames['suggested-actions--carousel-layout'],
         {
-          'webchat__suggested-actions--focus-within': focusedWithin,
+          [classNames['suggested-actions--focus-within']]: focusedWithin,
           'webchat__suggested-actions--rtl': direction === 'rtl'
         },
-        rootClassName,
-        suggestedActionsStyleSet + '',
         className
       )}
       ref={ref}
@@ -142,7 +126,7 @@ function SuggestedActionCarouselContainer(props: SuggestedActionsContainerProps)
           <SuggestedActionCarousel>{children}</SuggestedActionCarousel>
         </CarouselComposer>
       )}
-      <div className="webchat__suggested-actions__focus-indicator" />
+      <div className={classNames['suggested-actions__focus-indicator']} />
     </div>
   );
 }
@@ -152,30 +136,23 @@ SuggestedActionCarouselContainer.displayName = 'SuggestedActionCarouselContainer
 function SuggestedActionFlowContainer(props: SuggestedActionsContainerProps) {
   const { children, className, label } = validateProps(suggestedActionsContainerPropsSchema, props);
 
-  const [{ suggestedActions: suggestedActionsStyleSet }] = useStyleSet();
-  const rootClassName = useStyleToEmotionObject()(ROOT_STYLE) + '';
+  const classNames = useStyles(styles, webChatPrefixedClassName);
 
   return (
     <div
       aria-label={label}
       aria-orientation="horizontal"
-      className={classNames(
-        'webchat__suggested-actions',
-        'webchat__suggested-actions--flow-layout',
-        rootClassName,
-        suggestedActionsStyleSet + '',
-        className
-      )}
+      className={cx(classNames['suggested-actions'], classNames['suggested-actions--flow-layout'], className)}
       role="toolbar"
     >
       {!!Children.count(children) && (
-        <div className="webchat__suggested-actions__flow-box">
+        <div className={classNames['suggested-actions__flow-box']}>
           {Children.map(children, child => (
-            <div className="webchat__suggested-actions__flow-item-box">{child}</div>
+            <div className={classNames['suggested-actions__flow-item-box']}>{child}</div>
           ))}
         </div>
       )}
-      <div className="webchat__suggested-actions__focus-indicator" />
+      <div className={classNames['suggested-actions__focus-indicator']} />
     </div>
   );
 }
@@ -185,24 +162,17 @@ SuggestedActionFlowContainer.displayName = 'SuggestedActionFlowContainer';
 function SuggestedActionStackedContainer(props: SuggestedActionsContainerProps) {
   const { children, className, label } = validateProps(suggestedActionsContainerPropsSchema, props);
 
-  const [{ suggestedActions: suggestedActionsStyleSet }] = useStyleSet();
-  const rootClassName = useStyleToEmotionObject()(ROOT_STYLE) + '';
+  const classNames = useStyles(styles, webChatPrefixedClassName);
 
   return (
     <div
       aria-label={label}
       aria-orientation="vertical"
-      className={classNames(
-        'webchat__suggested-actions',
-        'webchat__suggested-actions--stacked-layout',
-        rootClassName,
-        suggestedActionsStyleSet + '',
-        className
-      )}
+      className={cx(classNames['suggested-actions'], classNames['suggested-actions--stacked-layout'], className)}
       role="toolbar"
     >
-      {!!Children.count(children) && <div className="webchat__suggested-actions__stack">{children}</div>}
-      <div className="webchat__suggested-actions__focus-indicator" />
+      {!!Children.count(children) && <div className={classNames['suggested-actions__stack']}>{children}</div>}
+      <div className={classNames['suggested-actions__focus-indicator']} />
     </div>
   );
 }
@@ -223,6 +193,7 @@ function SuggestedActions(props: SuggestedActionsProps) {
 
   const [suggestedActions] = useSuggestedActionsHooks().useSuggestedActions();
   const [{ suggestedActionLayout, suggestedActionsStackedLayoutButtonTextWrap }] = useStyleOptions();
+  const classNames = useStyles(styles, webChatPrefixedClassName);
   const localize = useLocalizer();
   const focus = useFocus();
 
@@ -254,7 +225,7 @@ function SuggestedActions(props: SuggestedActionsProps) {
     };
 
     return (
-      <div className="webchat__suggested-actions__item-box" key={index}>
+      <div className={classNames['suggested-actions__item-box']} key={index}>
         <SuggestedAction
           buttonText={computeSuggestedActionText(cardAction)}
           className="webchat__suggested-actions__button"
@@ -268,8 +239,8 @@ function SuggestedActions(props: SuggestedActionsProps) {
           text={text}
           textClassName={
             suggestedActionLayout === 'stacked' && suggestedActionsStackedLayoutButtonTextWrap
-              ? 'webchat__suggested-actions__button-text-stacked-text-wrap'
-              : 'webchat__suggested-actions__button-text'
+              ? classNames['suggested-actions__button-text-stacked-text-wrap']
+              : classNames['suggested-actions__button-text']
           }
           type={type}
           value={value}

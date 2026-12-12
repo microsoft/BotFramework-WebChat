@@ -41,6 +41,11 @@ function orUnset(value: string | undefined): string {
   return value || 'unset';
 }
 
+// The smaller of the two when both are numbers, as emotion did; otherwise `unset`, so CSS falls back to the height.
+function toMinLength(first: number | string | undefined, second: number | string | undefined): string {
+  return typeof first === 'number' && typeof second === 'number' ? `${Math.min(first, second)}px` : 'unset';
+}
+
 function hasBundleStyleOptions(styleOptions: StrictStyleOptions): styleOptions is StrictStyleOptions & {
   cardPushButtonBackgroundColor?: string;
   cardPushButtonTextColor?: string;
@@ -103,6 +108,7 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
       monospaceFont,
       notificationText,
       paddingRegular,
+      paddingWide,
       primaryFont,
       rootHeight,
       rootWidth,
@@ -142,6 +148,49 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
       spinnerAnimationPadding,
       spinnerAnimationWidth,
       subtle,
+      suggestedActionBackgroundColor,
+      suggestedActionBackgroundColorOnActive,
+      suggestedActionBackgroundColorOnDisabled,
+      suggestedActionBackgroundColorOnFocus,
+      suggestedActionBackgroundColorOnHover,
+      suggestedActionBorderColor,
+      suggestedActionBorderColorOnActive,
+      suggestedActionBorderColorOnDisabled,
+      suggestedActionBorderColorOnFocus,
+      suggestedActionBorderColorOnHover,
+      suggestedActionBorderRadius,
+      suggestedActionBorderStyle,
+      suggestedActionBorderStyleOnActive,
+      suggestedActionBorderStyleOnDisabled,
+      suggestedActionBorderStyleOnFocus,
+      suggestedActionBorderStyleOnHover,
+      suggestedActionBorderWidth,
+      suggestedActionBorderWidthOnActive,
+      suggestedActionBorderWidthOnDisabled,
+      suggestedActionBorderWidthOnFocus,
+      suggestedActionBorderWidthOnHover,
+      suggestedActionHeight,
+      suggestedActionImageHeight,
+      suggestedActionKeyboardFocusIndicatorBorderColor,
+      suggestedActionKeyboardFocusIndicatorBorderRadius,
+      suggestedActionKeyboardFocusIndicatorBorderStyle,
+      suggestedActionKeyboardFocusIndicatorBorderWidth,
+      suggestedActionKeyboardFocusIndicatorInset,
+      suggestedActionTextColor,
+      suggestedActionTextColorOnActive,
+      suggestedActionTextColorOnDisabled,
+      suggestedActionTextColorOnFocus,
+      suggestedActionTextColorOnHover,
+      suggestedActionsCarouselFlipperBoxWidth,
+      suggestedActionsCarouselFlipperCursor,
+      suggestedActionsCarouselFlipperSize,
+      suggestedActionsFlowMaxHeight,
+      suggestedActionsStackedHeight,
+      suggestedActionsStackedLayoutButtonMaxHeight,
+      suggestedActionsStackedOverflow,
+      suggestedActionsVisualKeyboardIndicatorColor,
+      suggestedActionsVisualKeyboardIndicatorStyle,
+      suggestedActionsVisualKeyboardIndicatorWidth,
       timestampColor,
       toastErrorBackgroundColor,
       toastErrorColor,
@@ -211,12 +260,17 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   ${CustomPropertyNames.BackgroundSendBoxButtonShadeDisabled}: ${orUnset(sendBoxButtonShadeColorOnDisabled)};
   ${CustomPropertyNames.BackgroundSendBoxButtonShadeFocus}: ${orUnset(sendBoxButtonShadeColorOnFocus)};
   ${CustomPropertyNames.BackgroundSendBoxButtonShadeHover}: ${orUnset(sendBoxButtonShadeColorOnHover)};
+  ${CustomPropertyNames.BackgroundSuggestedAction}: ${orUnset(suggestedActionBackgroundColor)};
+  ${CustomPropertyNames.BackgroundSuggestedActionActive}: ${orUnset(suggestedActionBackgroundColorOnActive)};
+  ${CustomPropertyNames.BackgroundSuggestedActionDisabled}: ${orUnset(suggestedActionBackgroundColorOnDisabled)};
+  ${CustomPropertyNames.BackgroundSuggestedActionFocus}: ${orUnset(suggestedActionBackgroundColorOnFocus)};
+  ${CustomPropertyNames.BackgroundSuggestedActionHover}: ${orUnset(suggestedActionBackgroundColorOnHover)};
   ${CustomPropertyNames.BackgroundToastError}: ${toastErrorBackgroundColor};
   ${CustomPropertyNames.BackgroundToastInfo}: ${toastInfoBackgroundColor};
   ${CustomPropertyNames.BackgroundToastSuccess}: ${toastSuccessBackgroundColor};
   ${CustomPropertyNames.BackgroundToastWarn}: ${toastWarnBackgroundColor};
   ${CustomPropertyNames.BackgroundTranscriptOverlayButton}: ${transcriptOverlayButtonBackground};
-  ${CustomPropertyNames.BackgroundTranscriptOverlayButtonDisabled}: ${transcriptOverlayButtonBackgroundOnDisabled};
+  ${CustomPropertyNames.BackgroundTranscriptOverlayButtonDisabled}: ${orUnset(transcriptOverlayButtonBackgroundOnDisabled)};
   ${CustomPropertyNames.BackgroundTranscriptOverlayButtonFocus}: ${orUnset(transcriptOverlayButtonBackgroundOnFocus)};
   ${CustomPropertyNames.BackgroundTranscriptOverlayButtonHover}: ${orUnset(transcriptOverlayButtonBackgroundOnHover)};
   ${CustomPropertyNames.BackgroundTranscriptTerminator}: ${transcriptTerminatorBackgroundColor};
@@ -227,6 +281,12 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   ${CustomPropertyNames.BorderColorBubble}: ${bubbleBorderColor};
   ${CustomPropertyNames.BorderColorBubbleUser}: ${bubbleFromUserBorderColor};
   ${CustomPropertyNames.BorderColorSendBoxButtonKeyboardFocusIndicator}: ${orUnset(sendBoxButtonKeyboardFocusIndicatorBorderColor)};
+  ${CustomPropertyNames.BorderColorSuggestedAction}: ${suggestedActionBorderColor || accent};
+  ${CustomPropertyNames.BorderColorSuggestedActionActive}: ${orUnset(suggestedActionBorderColorOnActive)};
+  ${CustomPropertyNames.BorderColorSuggestedActionDisabled}: ${orUnset(suggestedActionBorderColorOnDisabled)};
+  ${CustomPropertyNames.BorderColorSuggestedActionFocus}: ${orUnset(suggestedActionBorderColorOnFocus)};
+  ${CustomPropertyNames.BorderColorSuggestedActionHover}: ${orUnset(suggestedActionBorderColorOnHover)};
+  ${CustomPropertyNames.BorderColorSuggestedActionKeyboardFocusIndicator}: ${orUnset(suggestedActionKeyboardFocusIndicatorBorderColor)};
   ${CustomPropertyNames.BorderColorToastSeparator}: ${toastSeparatorColor};
   ${CustomPropertyNames.BorderLeftSendBox}: ${toLength(sendBoxBorderLeft)};
   ${CustomPropertyNames.BorderRadiusAvatar}: ${toLength(avatarBorderRadius)};
@@ -234,17 +294,33 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   ${CustomPropertyNames.BorderRadiusBubbleUser}: ${bubbleFromUserBorderRadius}px;
   ${CustomPropertyNames.BorderRadiusSendBoxButtonKeyboardFocusIndicator}: ${toLength(sendBoxButtonKeyboardFocusIndicatorBorderRadius)};
   ${CustomPropertyNames.BorderRadiusSendBoxButtonShade}: ${toLength(sendBoxButtonShadeBorderRadius)};
+  ${CustomPropertyNames.BorderRadiusSuggestedAction}: ${toLength(suggestedActionBorderRadius)};
+  ${CustomPropertyNames.BorderRadiusSuggestedActionKeyboardFocusIndicator}: ${toLength(suggestedActionKeyboardFocusIndicatorBorderRadius)};
   ${CustomPropertyNames.BorderRadiusTranscriptTerminator}: ${transcriptTerminatorBorderRadius}px;
   ${CustomPropertyNames.BorderRightSendBox}: ${toLength(sendBoxBorderRight)};
   ${CustomPropertyNames.BorderStyleBubble}: ${bubbleBorderStyle};
   ${CustomPropertyNames.BorderStyleBubbleUser}: ${bubbleFromUserBorderStyle};
   ${CustomPropertyNames.BorderStyleSendBoxButtonKeyboardFocusIndicator}: ${orUnset(sendBoxButtonKeyboardFocusIndicatorBorderStyle)};
+  ${CustomPropertyNames.BorderStyleSuggestedAction}: ${orUnset(suggestedActionBorderStyle)};
+  ${CustomPropertyNames.BorderStyleSuggestedActionActive}: ${orUnset(suggestedActionBorderStyleOnActive)};
+  ${CustomPropertyNames.BorderStyleSuggestedActionDisabled}: ${orUnset(suggestedActionBorderStyleOnDisabled)};
+  ${CustomPropertyNames.BorderStyleSuggestedActionFocus}: ${orUnset(suggestedActionBorderStyleOnFocus)};
+  ${CustomPropertyNames.BorderStyleSuggestedActionHover}: ${orUnset(suggestedActionBorderStyleOnHover)};
+  ${CustomPropertyNames.BorderStyleSuggestedActionKeyboardFocusIndicator}: ${orUnset(suggestedActionKeyboardFocusIndicatorBorderStyle)};
+  ${CustomPropertyNames.BorderStyleSuggestedActionsVisualKeyboardIndicator}: ${orUnset(suggestedActionsVisualKeyboardIndicatorStyle)};
   ${CustomPropertyNames.BorderStyleTranscriptActivityVisualKeyboardIndicator}: ${transcriptActivityVisualKeyboardIndicatorStyle};
   ${CustomPropertyNames.BorderStyleTranscriptVisualKeyboardIndicator}: ${transcriptVisualKeyboardIndicatorStyle};
   ${CustomPropertyNames.BorderTopSendBox}: ${toLength(sendBoxBorderTop)};
   ${CustomPropertyNames.BorderWidthBubble}: ${bubbleBorderWidth}px;
   ${CustomPropertyNames.BorderWidthBubbleUser}: ${bubbleFromUserBorderWidth}px;
   ${CustomPropertyNames.BorderWidthSendBoxButtonKeyboardFocusIndicator}: ${toLength(sendBoxButtonKeyboardFocusIndicatorBorderWidth)};
+  ${CustomPropertyNames.BorderWidthSuggestedAction}: ${toLength(suggestedActionBorderWidth)};
+  ${CustomPropertyNames.BorderWidthSuggestedActionActive}: ${toLength(suggestedActionBorderWidthOnActive)};
+  ${CustomPropertyNames.BorderWidthSuggestedActionDisabled}: ${toLength(suggestedActionBorderWidthOnDisabled)};
+  ${CustomPropertyNames.BorderWidthSuggestedActionFocus}: ${toLength(suggestedActionBorderWidthOnFocus)};
+  ${CustomPropertyNames.BorderWidthSuggestedActionHover}: ${toLength(suggestedActionBorderWidthOnHover)};
+  ${CustomPropertyNames.BorderWidthSuggestedActionKeyboardFocusIndicator}: ${toLength(suggestedActionKeyboardFocusIndicatorBorderWidth)};
+  ${CustomPropertyNames.BorderWidthSuggestedActionsVisualKeyboardIndicator}: ${toLength(suggestedActionsVisualKeyboardIndicatorWidth)};
   ${CustomPropertyNames.BorderWidthTranscriptActivityVisualKeyboardIndicator}: ${transcriptActivityVisualKeyboardIndicatorWidth}px;
   ${CustomPropertyNames.BorderWidthTranscriptVisualKeyboardIndicator}: ${transcriptVisualKeyboardIndicatorWidth}px;
   ${CustomPropertyNames.ColorAccent}: ${accent};
@@ -263,6 +339,12 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   ${CustomPropertyNames.ColorSendBoxDisabled}: ${sendBoxDisabledTextColor || subtle};
   ${CustomPropertyNames.ColorSendBoxPlaceholder}: ${sendBoxPlaceholderColor || subtle};
   ${CustomPropertyNames.ColorSubtle}: ${subtle};
+  ${CustomPropertyNames.ColorSuggestedAction}: ${suggestedActionTextColor || accent};
+  ${CustomPropertyNames.ColorSuggestedActionActive}: ${orUnset(suggestedActionTextColorOnActive)};
+  ${CustomPropertyNames.ColorSuggestedActionDisabled}: ${suggestedActionTextColorOnDisabled || subtle};
+  ${CustomPropertyNames.ColorSuggestedActionFocus}: ${orUnset(suggestedActionTextColorOnFocus)};
+  ${CustomPropertyNames.ColorSuggestedActionHover}: ${orUnset(suggestedActionTextColorOnHover)};
+  ${CustomPropertyNames.ColorSuggestedActionsVisualKeyboardIndicator}: ${orUnset(suggestedActionsVisualKeyboardIndicatorColor)};
   ${CustomPropertyNames.ColorTimestamp}: ${timestampColor || subtle};
   ${CustomPropertyNames.ColorToastError}: ${toastErrorColor};
   ${CustomPropertyNames.ColorToastInfo}: ${toastInfoColor};
@@ -270,11 +352,12 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   ${CustomPropertyNames.ColorToastWarn}: ${toastWarnColor};
   ${CustomPropertyNames.ColorTranscriptActivityVisualKeyboardIndicator}: ${transcriptActivityVisualKeyboardIndicatorColor};
   ${CustomPropertyNames.ColorTranscriptOverlayButton}: ${transcriptOverlayButtonColor};
-  ${CustomPropertyNames.ColorTranscriptOverlayButtonDisabled}: ${transcriptOverlayButtonColorOnDisabled};
+  ${CustomPropertyNames.ColorTranscriptOverlayButtonDisabled}: ${orUnset(transcriptOverlayButtonColorOnDisabled)};
   ${CustomPropertyNames.ColorTranscriptOverlayButtonFocus}: ${orUnset(transcriptOverlayButtonColorOnFocus)};
   ${CustomPropertyNames.ColorTranscriptOverlayButtonHover}: ${orUnset(transcriptOverlayButtonColorOnHover)};
   ${CustomPropertyNames.ColorTranscriptTerminator}: ${transcriptTerminatorColor};
   ${CustomPropertyNames.ColorTranscriptVisualKeyboardIndicator}: ${transcriptVisualKeyboardIndicatorColor};
+  ${CustomPropertyNames.CursorSuggestedActionsCarouselFlipper}: ${typeof suggestedActionsCarouselFlipperCursor === 'undefined' ? 'pointer' : orUnset(suggestedActionsCarouselFlipperCursor)};
   ${CustomPropertyNames.FontMonospace}: ${monospaceFont};
   ${CustomPropertyNames.FontPrimary}: ${primaryFont};
   ${CustomPropertyNames.FontSizeConnectivity}: ${toLength(connectivityTextSize)};
@@ -284,18 +367,24 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   ${CustomPropertyNames.FontSizeTranscriptTerminator}: ${transcriptTerminatorFontSize}px;
   ${CustomPropertyNames.HeightRoot}: ${toLength(rootHeight)};
   ${CustomPropertyNames.HeightSpinnerAnimation}: ${toLength(spinnerAnimationHeight)};
+  ${CustomPropertyNames.HeightSuggestedAction}: ${toLength(suggestedActionHeight)};
+  ${CustomPropertyNames.HeightSuggestedActionImage}: ${toLength(suggestedActionImageHeight)};
   ${CustomPropertyNames.HeightToaster}: ${toLength(toasterHeight)};
   ${CustomPropertyNames.HeightTypingAnimation}: ${toLength(typingAnimationHeight)};
   ${CustomPropertyNames.HeightVideo}: ${toLength(videoHeight)};
   ${CustomPropertyNames.IconURLExternalLink}: ${markdownExternalLinkIconImage};
   ${CustomPropertyNames.InsetSendBoxButtonKeyboardFocusIndicator}: ${toLength(sendBoxButtonKeyboardFocusIndicatorInset)};
   ${CustomPropertyNames.InsetSendBoxButtonShade}: ${toLength(sendBoxButtonShadeInset)};
+  ${CustomPropertyNames.InsetSuggestedActionKeyboardFocusIndicator}: ${toLength(suggestedActionKeyboardFocusIndicatorInset)};
   ${CustomPropertyNames.MarginBlockConnectivity}: ${toLength(connectivityMarginTopBottom)};
   ${CustomPropertyNames.MarginInlineConnectivity}: ${toLength(connectivityMarginLeftRight)};
   ${CustomPropertyNames.MarginSpinnerAnimation}: ${toLength(spinnerAnimationPadding)};
   ${CustomPropertyNames.MaxHeightImageBubble}: ${bubbleImageMaxHeight}px;
   ${CustomPropertyNames.MaxHeightSendBox}: ${toLength(sendBoxMaxHeight)};
   ${CustomPropertyNames.MaxHeightSendBoxAttachmentBar}: ${sendBoxAttachmentBarMaxHeight}px;
+  ${CustomPropertyNames.MaxHeightSuggestedActionsFlow}: ${toLength(suggestedActionsFlowMaxHeight)};
+  ${CustomPropertyNames.MaxHeightSuggestedActionsStacked}: ${toLength(suggestedActionsStackedHeight || undefined)};
+  ${CustomPropertyNames.MaxHeightSuggestedActionsStackedLayoutButton}: ${toLength(suggestedActionsStackedLayoutButtonMaxHeight || undefined)};
   ${CustomPropertyNames.MaxHeightToaster}: ${toLength(toasterMaxHeight)};
   ${CustomPropertyNames.MaxHeightToasterSingular}: ${toLength(toasterSingularMaxHeight)};
   ${CustomPropertyNames.MaxWidthAttachmentBubble}: ${bubbleAttachmentMaxWidth}px;
@@ -305,18 +394,23 @@ function CustomPropertiesContainer(props: CustomPropertiesContainerProps, ref: R
   ${CustomPropertyNames.MinHeightBubble}: ${bubbleMinHeight}px;
   ${CustomPropertyNames.MinHeightImageBubble}: ${bubbleImageMinHeight}px;
   ${CustomPropertyNames.MinHeightSendBox}: ${toLength(sendBoxHeight)};
+  ${CustomPropertyNames.MinHeightSuggestedActionsStackedLayoutButton}: ${toMinLength(suggestedActionsStackedLayoutButtonMaxHeight, suggestedActionHeight)};
+  ${CustomPropertyNames.OverflowYSuggestedActionsStacked}: ${orUnset(suggestedActionsStackedOverflow)};
   ${CustomPropertyNames.PaddingBlockToastText}: ${toLength(toastTextPadding)};
   ${CustomPropertyNames.PaddingConnectivityIcon}: ${toLength(connectivityIconPadding)};
   ${CustomPropertyNames.PaddingRegular}: ${paddingRegular}px;
+  ${CustomPropertyNames.PaddingWide}: ${toLength(paddingWide)};
   ${CustomPropertyNames.SizeAvatar}: ${avatarSize}px;
   ${CustomPropertyNames.SizeBubbleNub}: ${bubbleNubSize === undefined ? 'unset' : `${bubbleNubSize}px`};
   ${CustomPropertyNames.SizeBubbleNubUser}: ${bubbleFromUserNubSize === undefined ? 'unset' : `${bubbleFromUserNubSize}px`};
+  ${CustomPropertyNames.SizeSuggestedActionsCarouselFlipper}: ${toLength(suggestedActionsCarouselFlipperSize)};
   ${CustomPropertyNames.SpaceBubbleNub}: ${bubbleNubOffset}px;
   ${CustomPropertyNames.SpaceBubbleNubUser}: ${bubbleFromUserNubOffset}px;
   ${CustomPropertyNames.TransitionDuration}: ${transitionDuration};
   ${CustomPropertyNames.TransitionEasing}: ${transitionEasing};
   ${CustomPropertyNames.WidthRoot}: ${toLength(rootWidth)};
   ${CustomPropertyNames.WidthSpinnerAnimation}: ${toLength(spinnerAnimationWidth)};
+  ${CustomPropertyNames.WidthSuggestedActionsCarouselFlipperBox}: ${toLength(suggestedActionsCarouselFlipperBoxWidth)};
   ${CustomPropertyNames.WidthToastIcon}: ${toLength(toastIconWidth)};
   ${CustomPropertyNames.WidthTypingAnimation}: ${toLength(typingAnimationWidth)};
   ${CustomPropertyNames.WordBreakMessageActivity}: ${messageActivityWordBreak};
