@@ -220,7 +220,17 @@ export default function createStyleSet(styleOptions: StyleOptions) {
      * This style set will be removed on or after 2028-10-16.
      */
     stackedLayout: createStackedLayoutStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SuggestedActions.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     suggestedAction: createSuggestedActionStyle(strictStyleOptions),
+    /**
+     * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
+     * The live styles are in `packages/component/src/SendBox/SuggestedActions.module.css`.
+     * This style set will be removed on or after 2028-10-16.
+     */
     suggestedActions: createSuggestedActionsStyle(strictStyleOptions),
     /**
      * @deprecated Not used for rendering since 4.19.3, customizing it has no effect.
