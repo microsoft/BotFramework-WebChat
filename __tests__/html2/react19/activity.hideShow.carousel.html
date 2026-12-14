@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <title>
+      React 19: the carousel stops scrolling when an &lt;Activity&gt; hides it mid-scroll and shows it again
+    </title>
+    <link href="/assets/index.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body>
+    <main id="webchat"></main>
+    <script type="importmap">
+      {
+        "imports": {
+          "@testduet/wait-for": "https://esm.sh/@testduet/wait-for",
+          "botframework-webchat": "/__dist__/packages/bundle/static/botframework-webchat.js",
+          "react": "https://esm.sh/react@19.3.1?dev",
+          "react-dom": "https://esm.sh/react-dom@19.3.1?dev",
+          "react-dom/client": "https://esm.sh/react-dom@19.3.1/client?dev"
+        }
+      }
+    </script>
+    <script type="module">
+      import '/test-harness.mjs';
+      import '/test-page-object.mjs';
+
+      import { waitFor } from '@testduet/wait-for';
+      import { createStoreWithOptions, ReactWebChat, testIds } from 'botframework-webchat';
+      import { Activity, createElement, version } from 'react';
+      import { createRoot } from 'react-dom/client';
+
+      run(async function () {
+        // TODO: This is for `createDirectLineEmulator` and `pageElements` only, should find ways to eliminate this line.
+        window.WebChat = { createStoreWithOptions, testIds };
+
+        const { directLine, store } = testHelpers.createDirectLineEmulator();
+
+        // GIVEN: React 19.2 or later: a hidden <Activity> runs the cleanup of the effects of its children, and keeps them.
+        expect(version).toBe('19.3.1');
+
+        const root = createRoot(document.getElementById('webchat'));
+        // The same element each time: showing Web Chat again does not re-render it, only its effects run again.
+        const webChat = createElement(ReactWebChat, { directLine, store, styleOptions: { hideSendBox: true } });
+        const render = mode => root.render(createElement(Activity, { mode }, webChat));
+
+        render('visible');
+
+        await pageConditions.uiConnected();
+
+        // GIVEN: A carousel of 4 hero cards, they overflow.
+        await directLine.emulateIncomingActivity({
+          attachmentLayout: 'carousel',
+          attachments: [1, 2, 3, 4].map(index => ({
+            content: {
+              buttons: [{ title: `Buy item ${index}`, type: 'imBack', value: `Buy item ${index}` }],
+              text: 'Price: $XXX.XX USD',
+              title: `Details about item ${index}`
+            },
+            contentType: 'application/vnd.microsoft.card.hero'
+          })),
+          from: { role: 'bot' },
+          type: 'message'
+        });
+
+        await pageConditions.numActivitiesShown(1);
+
+        const getCarouselLayout = () => document.querySelector('.carousel-layout');
+
+        await waitFor(() => expect(getCarouselLayout().querySelectorAll('.carousel-flipper')).toHaveLength(2));
+
+        // WHEN: The carousel scrolls to the second card.
+        getCarouselLayout().querySelector('.carousel-filmstrip').scrollLeft = 300;
+
+        // The carousel is scrolling for 500 ms after the last scroll event.
+        await waitFor(() =>
+          expect(getCarouselLayout().querySelector('.carousel-layout__main--scrolling')).toBeTruthy()
+        );
+
+        // WHEN: The <Activity> hides Web Chat while the carousel is scrolling.
+        render('hidden');
+
+        await waitFor(() => expect(getCarouselLayout()).toHaveProperty('offsetParent', null));
+
+        // WHEN: The <Activity> shows Web Chat again.
+        render('visible');
+
+        await waitFor(() => expect(getCarouselLayout()).not.toHaveProperty('offsetParent', null));
+
+        // THEN: The carousel stops scrolling, its flippers slide out.
+        await pageConditions.carouselSettled(getCarouselLayout());
+
+        // THEN: The carousel shows the second card, without flippers.
+        // The transcript is at the top: after it is shown again, Web Chat loses some styles (React 19.2 <Activity> support is not complete yet).
+        await host.snapshot('local');
+      });
+    </script>
+  </body>
+</html>
