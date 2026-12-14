@@ -49,7 +49,8 @@
     .carousel-flipper__slider {
       /* The previous flipper slides towards inline-start, the next flipper towards inline-end. */
       --webchat__carousel-flipper__slider--offset: calc(
-        (var(--webchat__carousel-flipper--box-width, 60px) + var(--webchat__carousel-flipper--size, 40px)) / -2
+        (var(--webchat__carousel-flipper--box-width, 60px) + var(--webchat__carousel-flipper--size, 40px)) /
+        -2
       );
 
       transition-delay: 1s;
@@ -57,13 +58,18 @@
       transition-property: left, right;
     }
 
-    /* Focusing a flipper slides it in, unless it is at the edge. */
+    /* Focusing a flipper slides it in, unless it is at the edge.
+       Keyboard focus also shows the flipper at the edge, so keyboard users can see where the focus is. */
     &:focus .carousel-flipper__slider:not(.carousel-flipper__slider--at-edge),
-    /* Keyboard focus also shows the flipper at the edge, so keyboard users can see where the focus is. */
     &:focus-visible .carousel-flipper__slider {
       --webchat__carousel-flipper__slider--offset: 0px;
 
       transition-delay: 0s;
+    }
+
+    /* At the edge, the flipper stays out of sight: let the pointer reach the card under it. */
+    &:has(.carousel-flipper__slider--at-edge):not(:focus-visible) {
+      pointer-events: none;
     }
   }
 
