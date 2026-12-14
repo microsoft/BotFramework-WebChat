@@ -68,6 +68,11 @@
     }
   }
 
+  /* At the edge, the flipper stays out of sight: let the pointer reach the card under it. */
+  &:has(.carousel-flipper__slider--at-edge):not(:focus-visible) {
+    pointer-events: none;
+  }
+
   .carousel-flipper__body {
     background-color: var(--webchat__background--transcript-overlay-button);
     border-radius: 50%;
