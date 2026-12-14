@@ -145,9 +145,14 @@ function CarouselComposer(props: CarouselComposerProps) {
     direction => {
       if (scrollable && itemContainer) {
         const measurement = measure(scrollable, itemContainer);
-        const { itemPositions, position } = measurement;
+        const { itemPositions, maxPosition, position } = measurement;
 
-        const itemPosition = findAdjacentPosition(itemPositions, pendingPositionRef.current ?? position, direction);
+        // The edges are steps too: an item wider than the scrollport cannot be centered there.
+        const itemPosition = findAdjacentPosition(
+          [0, ...itemPositions, maxPosition],
+          pendingPositionRef.current ?? position,
+          direction
+        );
 
         typeof itemPosition === 'number' && scrollToPosition(measurement, itemPosition);
       }
