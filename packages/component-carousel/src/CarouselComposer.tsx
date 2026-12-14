@@ -85,16 +85,19 @@ function CarouselComposer(props: CarouselComposerProps) {
       setState(state => patchState(state, computeEdges({ maxPosition, position })));
     };
 
-    const handleScroll = () => {
-      update();
-      setState(state => patchState(state, { scrolling: true }));
-
+    const endScrollingLater = () => {
       clearTimeout(scrollingTimeout);
 
       scrollingTimeout = setTimeout(() => {
         pendingPositionRef.current = undefined;
         setState(state => patchState(state, { scrolling: false }));
       }, SCROLLING_TIMEOUT);
+    };
+
+    const handleScroll = () => {
+      update();
+      setState(state => patchState(state, { scrolling: true }));
+      endScrollingLater();
     };
 
     // The user took over the scroll.
@@ -111,6 +114,9 @@ function CarouselComposer(props: CarouselComposerProps) {
     scrollable.addEventListener('pointerdown', handleUserScroll, { passive: true });
     scrollable.addEventListener('scroll', handleScroll, { passive: true });
     scrollable.addEventListener('wheel', handleUserScroll, { passive: true });
+
+    // The cleanup cancelled the timeout of a scroll in progress, e.g. a React 19 <Activity> hid the carousel: end it.
+    endScrollingLater();
 
     return () => {
       clearTimeout(scrollingTimeout);
