@@ -187,8 +187,18 @@
   padding: calc(var(--webchat__padding--regular) / 2);
 }
 
+/* As the `background` shorthand did, the background option can also be an image, e.g. a gradient: a color is not a
+   valid image, so it leaves no image. */
+:global(.webchat)
+  .suggested-actions.suggested-actions--carousel-layout
+  .suggested-actions__carousel
+  :global(.carousel-flipper__body) {
+  background-image: var(--webchat__background--transcript-overlay-button);
+}
+
 /* The flipper colors come from `../Carousel/CarouselFlipper.module.css`, except where an option is not set: a state
-   whose option is not set shows the next state down, disabled > hover > focus > base, as emotion did. */
+   whose option is not set shows the next state down, disabled > hover > focus > base, as emotion did.
+   The text color of a state falls back to the base color, not to the next state down. */
 :global(.webchat)
   .suggested-actions.suggested-actions--carousel-layout
   .suggested-actions__carousel
@@ -198,10 +208,7 @@
     --webchat__background--transcript-overlay-button-hover,
     var(--webchat__background--transcript-overlay-button-focus, var(--webchat__background--transcript-overlay-button))
   );
-  color: var(
-    --webchat__color--transcript-overlay-button-hover,
-    var(--webchat__color--transcript-overlay-button-focus, var(--webchat__color--transcript-overlay-button))
-  );
+  color: var(--webchat__color--transcript-overlay-button-hover, var(--webchat__color--transcript-overlay-button));
 }
 
 :global(.webchat)
@@ -260,10 +267,7 @@
   );
   color: var(
     --webchat__color--transcript-overlay-button-disabled,
-    var(
-      --webchat__color--transcript-overlay-button-hover,
-      var(--webchat__color--transcript-overlay-button-focus, var(--webchat__color--transcript-overlay-button))
-    )
+    var(--webchat__color--transcript-overlay-button-hover, var(--webchat__color--transcript-overlay-button))
   );
 }
 
