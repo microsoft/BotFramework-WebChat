@@ -107,6 +107,7 @@ function CarouselComposer(props: CarouselComposerProps) {
 
     // Resizing the scrollable or an item (viewport resize, late image load) can change the edges.
     // Items are observed one by one: they can overflow the item container without resizing it.
+    // Their border boxes: the padding of the first and the last item depends on the flipper size.
     const resizeObserver = new ResizeObserver(update);
 
     const observe = () => {
@@ -117,7 +118,7 @@ function CarouselComposer(props: CarouselComposerProps) {
         resizeObserver.observe(itemContainer);
 
         for (const item of Array.from(itemContainer.children)) {
-          resizeObserver.observe(item);
+          resizeObserver.observe(item, { box: 'border-box' });
         }
       }
     };
