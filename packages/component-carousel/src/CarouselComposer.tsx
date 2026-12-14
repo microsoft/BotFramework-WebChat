@@ -85,16 +85,19 @@ function CarouselComposer(props: CarouselComposerProps) {
       setState(state => patchState(state, computeEdges({ maxPosition, position })));
     };
 
-    const handleScroll = () => {
-      update();
-      setState(state => patchState(state, { scrolling: true }));
-
+    const endScrollingLater = () => {
       clearTimeout(scrollingTimeout);
 
       scrollingTimeout = setTimeout(() => {
         pendingPositionRef.current = undefined;
         setState(state => patchState(state, { scrolling: false }));
       }, SCROLLING_TIMEOUT);
+    };
+
+    const handleScroll = () => {
+      update();
+      setState(state => patchState(state, { scrolling: true }));
+      endScrollingLater();
     };
 
     // The user took over the scroll.
@@ -104,6 +107,7 @@ function CarouselComposer(props: CarouselComposerProps) {
 
     // Resizing the scrollable or an item (viewport resize, late image load) can change the edges.
     // Items are observed one by one: they can overflow the item container without resizing it.
+    // Their border boxes: the padding of the first and the last item depends on the flipper size.
     const resizeObserver = new ResizeObserver(update);
 
     const observe = () => {
@@ -114,7 +118,7 @@ function CarouselComposer(props: CarouselComposerProps) {
         resizeObserver.observe(itemContainer);
 
         for (const item of Array.from(itemContainer.children)) {
-          resizeObserver.observe(item);
+          resizeObserver.observe(item, { box: 'border-box' });
         }
       }
     };
@@ -128,6 +132,9 @@ function CarouselComposer(props: CarouselComposerProps) {
     scrollable.addEventListener('pointerdown', handleUserScroll, { passive: true });
     scrollable.addEventListener('scroll', handleScroll, { passive: true });
     scrollable.addEventListener('wheel', handleUserScroll, { passive: true });
+
+    // The cleanup cancelled the timeout of a scroll in progress, e.g. a React 19 <Activity> hid the carousel: end it.
+    endScrollingLater();
 
     return () => {
       clearTimeout(scrollingTimeout);
@@ -157,9 +164,14 @@ function CarouselComposer(props: CarouselComposerProps) {
     direction => {
       if (scrollable && itemContainer) {
         const measurement = measure(scrollable, itemContainer);
-        const { itemPositions, position } = measurement;
+        const { itemPositions, maxPosition, position } = measurement;
 
-        const itemPosition = findAdjacentPosition(itemPositions, pendingPositionRef.current ?? position, direction);
+        // The edges are steps too: an item wider than the scrollport cannot be centered there.
+        const itemPosition = findAdjacentPosition(
+          [0, ...itemPositions, maxPosition],
+          pendingPositionRef.current ?? position,
+          direction
+        );
 
         typeof itemPosition === 'number' && scrollToPosition(measurement, itemPosition);
       }

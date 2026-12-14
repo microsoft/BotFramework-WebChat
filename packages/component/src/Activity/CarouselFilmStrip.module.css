@@ -40,6 +40,8 @@
 
   .carousel-filmstrip__alignment-pad {
     flex-shrink: 0;
+    /* The end is a snap point too: a card wider than the carousel cannot be centered there. */
+    scroll-snap-align: end;
     transition-duration: var(--webchat__transition-duration);
     transition-property: width;
     width: var(--webchat__padding--regular);
