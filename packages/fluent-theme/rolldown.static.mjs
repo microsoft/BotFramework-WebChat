@@ -34,7 +34,6 @@ build({
     inputSourceMapPlugin(),
     injectCSSRolldownPlugin({ stylesPlaceholder: fluentStyleContentPlaceholder })
   ],
-  resolve: { alias: { 'html-react-parser': '@msinternal/html-react-parser' } },
   // Browsers have no `process`: React and other packages read `process.env.NODE_ENV` to pick their production code.
   transform: { define: { 'process.env.NODE_ENV': '"production"' }, target },
   tsconfig: './src/tsconfig.json'
