@@ -962,7 +962,8 @@ Use the command to install required dependencies:
 
       const focusPresets = activeFocusPresets
         .map(presetName => focusPresetsMap.get(presetName))
-        .filter(preset => preset)
+        // Keep functions only, CodeQL does not see a `typeof` check in `filter()` (js/unvalidated-dynamic-method-call).
+        .flatMap(preset => (typeof preset === 'function' ? [preset] : []));
 
       if (!focusPresets.length) focusPresets.push(focusPresetsMap.get('navigation'));
 

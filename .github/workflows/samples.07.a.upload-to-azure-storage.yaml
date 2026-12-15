@@ -19,6 +19,9 @@ env:
   DOCKERFILE_PATH: samples/07.advanced-web-chat-apps/a.upload-to-azure-storage
   PUBLISH_PROFILE: ${{ secrets.SAMPLES_UPLOADAZURESTORAGE_PUBLISH_PROFILE }}
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
