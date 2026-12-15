@@ -25,6 +25,13 @@
         await pageObjects.sendMessageViaSendBox('suggested-actions');
         await pageConditions.numActivitiesShown(2);
 
+        // The flippers show once the carousel has measured that the suggested actions overflow.
+        await pageConditions.became(
+          'suggested actions flippers shown',
+          () => document.querySelector('[aria-label="Suggested actions"] [aria-label="Next"]'),
+          1000
+        );
+
         // WHEN: The right flipper button is clicked.
         document.querySelector('[aria-label="Suggested actions"] [aria-label="Next"]').click();
 
