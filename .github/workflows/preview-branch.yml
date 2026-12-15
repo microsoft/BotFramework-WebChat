@@ -8,6 +8,9 @@ on:
     branches:
       - preview-*
 
+permissions:
+  contents: read
+
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -73,6 +76,8 @@ jobs:
 
   tag-and-release:
     needs: build
+    permissions:
+      contents: write # To push the tag, and to delete and create the release with its assets.
     runs-on: ubuntu-latest
 
     steps:
