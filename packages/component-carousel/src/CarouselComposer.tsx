@@ -73,6 +73,7 @@ function CarouselComposer(props: CarouselComposerProps) {
       return;
     }
 
+    let resizeTimeout: number | undefined;
     let scrollingTimeout: number | undefined;
 
     // Browsers fire scroll events and resize observations at most once per frame.
@@ -108,7 +109,12 @@ function CarouselComposer(props: CarouselComposerProps) {
     // Resizing the scrollable or an item (viewport resize, late image load) can change the edges.
     // Items are observed one by one: they can overflow the item container without resizing it.
     // Their border boxes: the padding of the first and the last item depends on the flipper size.
-    const resizeObserver = new ResizeObserver(update);
+    // Updated after the callback: the update can show the flippers, which pads the first and the last item, and a resize
+    // made in the callback would fail with "ResizeObserver loop completed with undelivered notifications".
+    const resizeObserver = new ResizeObserver(() => {
+      clearTimeout(resizeTimeout);
+      resizeTimeout = setTimeout(update, 0);
+    });
 
     const observe = () => {
       resizeObserver.disconnect();
@@ -121,9 +127,12 @@ function CarouselComposer(props: CarouselComposerProps) {
           resizeObserver.observe(item, { box: 'border-box' });
         }
       }
+
+      // Measure now, outside of the resize observer callback: its initial observations update after a timeout.
+      update();
     };
 
-    // Items added or removed: observe the new set, the initial observations update the edges.
+    // Items added or removed: observe and measure the new set.
     const mutationObserver = new MutationObserver(observe);
 
     observe();
@@ -137,6 +146,7 @@ function CarouselComposer(props: CarouselComposerProps) {
     endScrollingLater();
 
     return () => {
+      clearTimeout(resizeTimeout);
       clearTimeout(scrollingTimeout);
       mutationObserver.disconnect();
       resizeObserver.disconnect();
