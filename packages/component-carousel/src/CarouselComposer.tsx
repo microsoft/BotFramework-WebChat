@@ -127,9 +127,12 @@ function CarouselComposer(props: CarouselComposerProps) {
           resizeObserver.observe(item, { box: 'border-box' });
         }
       }
+
+      // Measure now, outside of the resize observer callback: its initial observations update after a timeout.
+      update();
     };
 
-    // Items added or removed: observe the new set, the initial observations update the edges.
+    // Items added or removed: observe and measure the new set.
     const mutationObserver = new MutationObserver(observe);
 
     observe();
