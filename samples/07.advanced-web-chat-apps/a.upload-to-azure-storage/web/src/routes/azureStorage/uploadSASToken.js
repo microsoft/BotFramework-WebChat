@@ -12,7 +12,7 @@ function pad(value, count = 2, delimiter = '0') {
   return new Array(Math.max(0, count)).fill(delimiter).join('') + value;
 }
 
-module.exports = (_, res) => {
+module.exports = async (_, res) => {
   // Before issuing a SAS token, you should make sure the client is valid.
   // Giving the SAS token to the client also means they can upload huge file and increase your spending significantly.
   // The other way is to use a proxied connection to Azure Storage, so you can control the size of the upload.
