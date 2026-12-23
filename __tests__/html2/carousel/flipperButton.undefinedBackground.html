@@ -67,7 +67,7 @@
 
         // The flipper is shown when its body has slid into the center of the flipper button.
         const getFlipperBodyOffset = () => {
-          const bodyRect = nextFlipper.querySelector('.react-film__flipper__body').getBoundingClientRect();
+          const bodyRect = nextFlipper.querySelector('.carousel-flipper__body').getBoundingClientRect();
           const buttonRect = nextFlipper.getBoundingClientRect();
 
           return Math.round(bodyRect.left + bodyRect.width / 2 - (buttonRect.left + buttonRect.width / 2));
