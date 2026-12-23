@@ -36,36 +36,34 @@
         expect(version).toBe('19.3.1');
 
         const root = createRoot(document.getElementById('webchat'));
-        const render = (mode, styleOptions) =>
+        const render = (mode, styleOptions, className) =>
           root.render(
-            createElement(Activity, { mode }, createElement(ReactWebChat, { directLine, store, styleOptions }))
+            createElement(
+              Activity,
+              { mode },
+              createElement(ReactWebChat, { className, directLine, store, styleOptions })
+            )
           );
 
-        // The same style options object for both renders: a new object, even an empty one, gets a new class name below.
-        const initialStyleOptions = {};
-
         // WHEN: Web Chat is rendered in a visible <Activity>.
-        render('visible', initialStyleOptions);
+        render('visible', {});
 
         await pageConditions.uiConnected();
 
         // WHEN: The <Activity> hides Web Chat.
-        render('hidden', initialStyleOptions);
+        render('hidden', {});
 
         await waitFor(() => expect(pageElements.sendBoxTextBox()).toHaveProperty('offsetParent', null));
 
-        const getCustomPropertiesContainer = () => document.querySelector('.webchat__css-custom-properties');
-        const customPropertiesClassName = getCustomPropertiesContainer().className;
-
         // WHEN: The host changes the background color while Web Chat is hidden.
-        render('hidden', { backgroundColor: '#FFFFE0' }); // Light yellow.
+        render('hidden', { backgroundColor: '#FFFFE0' }, 'changed-while-hidden'); // Light yellow.
 
-        // React renders hidden children at a lower priority: new style options are a new class name on the element that
-        // carries the CSS custom properties, such as the background color. Their <style> is added when Web Chat shows.
-        await waitFor(() => expect(getCustomPropertiesContainer().className).not.toBe(customPropertiesClassName));
+        // React renders hidden children at a lower priority: the class name passed with the new style options shows that
+        // this render is committed. The <style> with the new background color is added when Web Chat shows.
+        await waitFor(() => expect(document.querySelector('.webchat__surface.changed-while-hidden')).toBeTruthy());
 
         // WHEN: The <Activity> shows Web Chat again.
-        render('visible', { backgroundColor: '#FFFFE0' });
+        render('visible', { backgroundColor: '#FFFFE0' }, 'changed-while-hidden');
 
         await waitFor(() => expect(pageElements.sendBoxTextBox()).not.toHaveProperty('offsetParent', null));
 

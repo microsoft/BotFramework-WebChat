@@ -9,7 +9,7 @@ import RovingFocusProvider from './private/rovingFocus';
 import SuggestedAction from './SuggestedAction';
 import styles from './SuggestedActions.module.css';
 
-const { useFocus, useLocalizer, useStyleOptions, useStyleSet, useSuggestedActionsHooks, useUIState } = hooks;
+const { useFocus, useLocalizer, useStyleOptions, useSuggestedActionsHooks, useUIState } = hooks;
 
 function SuggestedActionStackedOrFlowContainer(
   props: Readonly<{
@@ -19,7 +19,6 @@ function SuggestedActionStackedOrFlowContainer(
   }>
 ) {
   const [{ suggestedActionLayout }] = useStyleOptions();
-  const [{ suggestedActions: suggestedActionsStyleSet }] = useStyleSet();
   const [uiState] = useUIState();
   const classNames = useStyles(styles);
 
@@ -29,7 +28,6 @@ function SuggestedActionStackedOrFlowContainer(
       aria-orientation="vertical"
       className={cx(
         classNames['suggested-actions'],
-        suggestedActionsStyleSet + '',
         {
           [classNames['suggested-actions--flow']]: suggestedActionLayout === 'flow',
           [classNames['suggested-actions--stacked']]: suggestedActionLayout !== 'flow'

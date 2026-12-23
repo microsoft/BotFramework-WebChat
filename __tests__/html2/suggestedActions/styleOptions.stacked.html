@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <link href="/assets/index.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body>
+    <main id="webchat"></main>
+    <script type="importmap">
+      {
+        "imports": {
+          "@testduet/wait-for": "https://esm.sh/@testduet/wait-for",
+          "botframework-webchat": "/__dist__/packages/bundle/static/botframework-webchat.js",
+          "botframework-webchat/": "/__dist__/packages/bundle/static/botframework-webchat/",
+          "react": "/__dist__/packages/bundle/static/react.js",
+          "react-dom": "/__dist__/packages/bundle/static/react-dom.js",
+          "react-dom/client": "/__dist__/packages/bundle/static/react-dom/client.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import '/test-harness.mjs';
+      import '/test-page-object.mjs';
+
+      import { waitFor } from '@testduet/wait-for';
+      import { createStoreWithOptions, ReactWebChat, testIds } from 'botframework-webchat';
+      import { createElement } from 'react';
+      import { createRoot } from 'react-dom/client';
+
+      // TODO: This is for `createDirectLineEmulator` and `pageElements` only, should find ways to eliminate this line.
+      window.WebChat = { createStoreWithOptions, testIds };
+
+      run(async function () {
+        const { directLine, store } = testHelpers.createDirectLineEmulator();
+
+        // GIVEN: Stacked suggested actions with wrapping text and size options as strings.
+        createRoot(document.getElementById('webchat')).render(
+          createElement(ReactWebChat, {
+            directLine,
+            store,
+            styleOptions: {
+              paddingWide: 4, // Narrower inline padding than the default 20.
+              suggestedActionHeight: '3em', // Strings are used as is.
+              suggestedActionImageHeight: '2em',
+              suggestedActionLayout: 'stacked',
+              suggestedActionsStackedHeight: 200,
+              suggestedActionsStackedLayoutButtonMaxHeight: '4em', // The long title wraps, then is cut at 4em.
+              suggestedActionsStackedLayoutButtonTextWrap: true,
+              suggestedActionsStackedOverflow: 'scroll'
+            }
+          })
+        );
+
+        await pageConditions.uiConnected();
+
+        await directLine.emulateIncomingActivity({
+          from: { role: 'bot' },
+          suggestedActions: {
+            actions: [
+              {
+                image:
+                  'data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAABQAAAAUCAYAAACNiR0NAAAAK0lEQVQ4T2P8z8Dwn4GKgHHUQIpDczQMKQ5ChtEwHA1DMkJgNNmQEWhoWgBMAiftPRtHngAAAABJRU5ErkJggg==',
+                imageAltText: 'a red box',
+                title: 'Short',
+                type: 'imBack',
+                value: 'Short'
+              },
+              {
+                title:
+                  'Et cillum pariatur cillum exercitation anim voluptate, consequat aute non exercitation do irure in adipisicing id dolor irure, aliquip et eiusmod aute ut dolor.',
+                type: 'imBack',
+                value: 'Long'
+              },
+              { title: 'Action 3', type: 'imBack', value: 'Action 3' },
+              { title: 'Action 4', type: 'imBack', value: 'Action 4' },
+              { title: 'Action 5', type: 'imBack', value: 'Action 5' }
+            ],
+            to: []
+          },
+          text: 'Please select one of the actions below',
+          type: 'message'
+        });
+
+        await pageConditions.numActivitiesShown(1);
+        await waitFor(() => expect(pageElements.suggestedActions()).toHaveLength(5));
+        await pageConditions.allImagesLoaded();
+
+        // THEN: The suggested actions are at least 3em tall with a 2em image, the long title wraps and is cut at 4em,
+        //       the list scrolls after 200 pixels.
+        await host.snapshot('local');
+      });
+    </script>
+  </body>
+</html>

@@ -1,30 +1,23 @@
 import { hooks } from 'botframework-webchat-api';
 import { type DirectLineCardAction } from 'botframework-webchat-core';
 import { validateProps } from '@msinternal/botframework-webchat-react-valibot';
-import classNames from 'classnames';
+import { useStyles, webChatPrefixedClassName } from '@msinternal/botframework-webchat-styles/react';
+import cx from 'classnames';
 import React, { memo, useCallback, type MouseEventHandler } from 'react';
 import { any, literal, number, object, optional, pipe, readonly, string, union, type InferInput } from 'valibot';
 
-import { useStyleToEmotionObject } from '../hooks/internal/styleToEmotionObject';
 import useFocusVisible from '../hooks/internal/useFocusVisible';
 import useLocalizeAccessKey from '../hooks/internal/useLocalizeAccessKey';
 import useSuggestedActionsAccessKey from '../hooks/internal/useSuggestedActionsAccessKey';
 import useFocus from '../hooks/useFocus';
 import useScrollToEnd from '../hooks/useScrollToEnd';
-import useStyleSet from '../hooks/useStyleSet';
 import useItemRef from '../providers/RovingTabIndex/useItemRef';
 import testIds from '../testIds';
 import AccessibleButton from '../Utils/AccessibleButton';
 import useFocusAccessKeyEffect from '../Utils/AccessKeySink/useFocusAccessKeyEffect';
+import styles from './SuggestedActions.module.css';
 
 const { useDirection, usePerformCardAction, useStyleOptions, useSuggestedActionsHooks, useUIState } = hooks;
-
-const ROOT_STYLE = {
-  '&.webchat__suggested-action': {
-    display: 'flex',
-    overflow: 'hidden' // Prevent image from leaking; object-fit does not work with IE11
-  }
-};
 
 const suggestedActionPropsSchema = pipe(
   object({
@@ -74,15 +67,14 @@ function SuggestedAction(props: SuggestedActionProps) {
 
   const [_, setSuggestedActions] = useSuggestedActionsHooks().useSuggestedActions();
   const [{ suggestedActionsStackedLayoutButtonTextWrap }] = useStyleOptions();
-  const [{ suggestedAction: suggestedActionStyleSet }] = useStyleSet();
   const [accessKey] = useSuggestedActionsAccessKey();
+  const classNames = useStyles(styles, webChatPrefixedClassName);
   const [direction] = useDirection();
   const [uiState] = useUIState();
   const focus = useFocus();
   const focusRef = useItemRef<HTMLButtonElement>(itemIndex);
   const localizeAccessKeyAsAriaKeyShortcuts = useLocalizeAccessKey('aria-keyshortcuts');
   const performCardAction = usePerformCardAction();
-  const rootClassName = useStyleToEmotionObject()(ROOT_STYLE) + '';
   const scrollToEnd = useScrollToEnd();
 
   const [focusVisible] = useFocusVisible(focusRef);
@@ -114,15 +106,13 @@ function SuggestedAction(props: SuggestedActionProps) {
   return (
     <AccessibleButton
       {...(accessKey ? { 'aria-keyshortcuts': localizeAccessKeyAsAriaKeyShortcuts(accessKey) } : {})}
-      className={classNames(
-        'webchat__suggested-action',
+      className={cx(
+        classNames['suggested-action'],
         {
-          'webchat__suggested-action--focus-visible': focusVisible,
-          'webchat__suggested-action--rtl': direction === 'rtl',
-          'webchat__suggested-action--wrapping': suggestedActionsStackedLayoutButtonTextWrap
+          [classNames['suggested-action--focus-visible']]: focusVisible,
+          [classNames['suggested-action--rtl']]: direction === 'rtl',
+          [classNames['suggested-action--wrapping']]: suggestedActionsStackedLayoutButtonTextWrap
         },
-        rootClassName,
-        suggestedActionStyleSet + '',
         className
       )}
       data-testid={testIds.suggestedActionButton}
@@ -134,15 +124,15 @@ function SuggestedAction(props: SuggestedActionProps) {
       {image && (
         <img
           alt={imageAlt}
-          className={classNames(
-            'webchat__suggested-action__image',
+          className={cx(
+            classNames['suggested-action__image'],
             direction === 'rtl' && 'webchat__suggested-action__image--rtl'
           )}
           src={image}
         />
       )}
-      <span className={classNames('webchat__suggested-action__text', textClassName)}>{buttonText}</span>
-      <div className="webchat__suggested-action__keyboard-focus-indicator" />
+      <span className={cx(classNames['suggested-action__text'], textClassName)}>{buttonText}</span>
+      <div className={classNames['suggested-action__keyboard-focus-indicator']} />
     </AccessibleButton>
   );
 }
