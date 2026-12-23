@@ -22,7 +22,6 @@ defaults:
 
 env:
   ARTIFACT_NAME: drop_build_main
-  BUILD_DEFINITION_ID: 1842
   ORGANIZATION_URL: 'https://fuselabs.visualstudio.com'
   PROJECT: 'BotFramework-WebChat'
   RELEASE_ARTIFACT_NAME: release
@@ -47,6 +46,7 @@ jobs:
     environment: azure-devops
     # Job-level so environment-scoped variables (vars.*) from "azure" are available.
     env:
+      BUILD_DEFINITION_ID: ${{ vars.BUILD_DEFINITION_ID }}
       CLIENT_ID: ${{ vars.CLIENT_ID }}
       DEBUG: ${{ vars.DEBUG == 'true' }}
       GET_ACCESS_TOKEN_URL: ${{ vars.GET_ACCESS_TOKEN_URL }}
