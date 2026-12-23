@@ -9,3 +9,8 @@ export {
   type GraphListener,
   type GraphSource
 } from './Graph.ts';
+export {
+  default as GraphMutationObserver,
+  type GraphMutationCallback,
+  type GraphMutationObserverInit
+} from './GraphMutationObserver.ts';
