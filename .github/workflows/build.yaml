@@ -1,0 +1,375 @@
+name: '🏗️ [Azure DevOps] Build'
+
+on:
+  # push:
+  #   branches:
+  #     - main
+  workflow_dispatch:
+    inputs:
+      build-id:
+        description: 'Build ID of a completed build (skip running the pipeline and download its artifact). Cannot be used with ref.'
+        required: false
+        type: string
+      # No default, so we can tell whether it was set. Blank means main.
+      ref:
+        description: 'Branch, tag or commit to build (ProjectBranch of the pipeline), defaults to main. Cannot be used with build ID.'
+        required: false
+        type: string
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  ARTIFACT_NAME: drop_build_main
+  BUILD_DEFINITION_ID: 1842
+  ORGANIZATION_URL: 'https://fuselabs.visualstudio.com'
+  PROJECT: 'BotFramework-WebChat'
+  RELEASE_ARTIFACT_NAME: release
+
+jobs:
+  check-inputs:
+    name: Check inputs
+    permissions: {}
+    runs-on: ubuntu-latest
+
+    steps:
+      # Ref means running the pipeline, build ID means skipping it.
+      - name: Fail if both build ID and ref are set
+        if: inputs.build-id != '' && inputs.ref != ''
+        run: |
+          echo '::error::Build ID and ref cannot be both set. Set ref to run the pipeline, or build ID to use a completed build.'
+          exit 1
+
+  run-pipeline:
+    name: Run Azure DevOps pipeline
+    needs: check-inputs
+    environment: azure-devops
+    # Job-level so environment-scoped variables (vars.*) from "azure" are available.
+    env:
+      CLIENT_ID: ${{ vars.CLIENT_ID }}
+      DEBUG: ${{ vars.DEBUG == 'true' }}
+      GET_ACCESS_TOKEN_URL: ${{ vars.GET_ACCESS_TOKEN_URL }}
+    outputs:
+      # The given build ID, or the one from the pipeline just run.
+      build-id: ${{ inputs.build-id || steps.pipeline.outputs.build-id }}
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+
+    # Steps are skipped (instead of the job) when a build ID is given, so later jobs need no special conditions.
+    steps:
+      - name: Checkout local actions
+        if: inputs.build-id == ''
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+
+      - name: Get access token
+        id: access-token
+        if: inputs.build-id == ''
+        uses: ./.github/actions/get-access-token
+        with:
+          client-id: ${{ env.CLIENT_ID }}
+          debug: ${{ env.DEBUG }}
+          scope: '499b84ac-1321-427f-aa17-267ca6975798/.default' # Azure DevOps
+          url: ${{ env.GET_ACCESS_TOKEN_URL }}
+
+      - name: Run pipeline
+        id: pipeline
+        if: inputs.build-id == ''
+        uses: ./.github/actions/run-azure-devops-pipeline
+        with:
+          access-token: ${{ steps.access-token.outputs.access-token }}
+          definition-id: ${{ env.BUILD_DEFINITION_ID }}
+          organization-url: ${{ env.ORGANIZATION_URL }}
+          project: ${{ env.PROJECT }}
+          # ProjectBranch is a queue-time variable (not a template parameter) of the pipeline.
+          # On push, builds the pushed commit. On workflow_dispatch, builds the given ref, or main if blank.
+          variables: |
+            {
+              "ProjectBranch": ${{ toJSON(github.event_name == 'push' && github.sha || inputs.ref || 'main') }}
+            }
+
+  download-artifact:
+    name: Download Azure DevOps artifact
+    needs: run-pipeline
+    environment: azure-devops
+    # Job-level so environment-scoped variables (vars.*) from "azure" are available.
+    env:
+      CLIENT_ID: ${{ vars.CLIENT_ID }}
+      DEBUG: ${{ vars.DEBUG == 'true' }}
+      GET_ACCESS_TOKEN_URL: ${{ vars.GET_ACCESS_TOKEN_URL }}
+    permissions:
+      contents: read
+      id-token: write
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout local actions
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/actions
+
+      # Access tokens cannot be passed between jobs, get a new one.
+      - name: Get access token
+        id: access-token
+        uses: ./.github/actions/get-access-token
+        with:
+          client-id: ${{ env.CLIENT_ID }}
+          debug: ${{ env.DEBUG }}
+          scope: '499b84ac-1321-427f-aa17-267ca6975798/.default' # Azure DevOps
+          url: ${{ env.GET_ACCESS_TOKEN_URL }}
+
+      - name: Download artifact
+        id: artifact
+        uses: ./.github/actions/download-azure-devops-build-artifact
+        with:
+          access-token: ${{ steps.access-token.outputs.access-token }}
+          artifact-name: ${{ env.ARTIFACT_NAME }}
+          build-id: ${{ needs.run-pipeline.outputs.build-id }}
+          organization-url: ${{ env.ORGANIZATION_URL }}
+          path: ./artifact
+          project: ${{ env.PROJECT }}
+
+      - name: List artifact
+        env:
+          DOWNLOAD_PATH: ${{ steps.artifact.outputs.download-path }}
+        run: ls -laR "$DOWNLOAD_PATH"
+
+      - name: Upload artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: ${{ env.ARTIFACT_NAME }}
+          # Re-runs upload again with the same name.
+          overwrite: true
+          path: ${{ steps.artifact.outputs.download-path }}/
+
+  validate:
+    name: Validate and prepare release
+    needs: download-artifact
+    outputs:
+      commitish: ${{ steps.commitish.outputs.commitish }}
+      prerelease: ${{ steps.version.outputs.prerelease }}
+      tag: ${{ steps.version.outputs.tag }}
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout scripts
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          sparse-checkout: .github/scripts
+
+      - name: Download artifact
+        id: artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.ARTIFACT_NAME }}
+          path: ./artifact
+
+      - name: Rename signatures to *.tgz.p7s
+        working-directory: ${{ steps.artifact.outputs.download-path }}/codesign
+        run: |
+          shopt -s nullglob
+          files=(*.tgz)
+
+          if (( ${#files[@]} == 0 )); then
+            echo '::error::No signatures found in codesign/.'
+            exit 1
+          fi
+
+          for file in "${files[@]}"; do
+            mv -- "$file" "$file.p7s"
+          done
+
+      - name: Wrap signatures
+        working-directory: ${{ steps.artifact.outputs.download-path }}/codesign
+        run: sh "$GITHUB_WORKSPACE/.github/scripts/wrap-p7s.sh" *.tgz.p7s
+
+      - name: Move signatures next to tarballs
+        env:
+          DOWNLOAD_PATH: ${{ steps.artifact.outputs.download-path }}
+        run: mv --target-directory="$DOWNLOAD_PATH/tgzfiles" -- "$DOWNLOAD_PATH"/codesign/*.tgz.p7s
+
+      - name: Download Microsoft root CA
+        env:
+          CA_FILE: ${{ runner.temp }}/MicRooCerAut2011_2011_03_22.crt
+          # SHA-256 fingerprint of Microsoft Root Certificate Authority 2011.
+          CA_SHA256: '847DF6A78497943F27FC72EB93F9A637320A02B561D0A91B09E87A7807ED7C61'
+        run: |
+          curl --fail --location --show-error --silent \
+            --output "$CA_FILE" \
+            https://www.microsoft.com/pki/certs/MicRooCerAut2011_2011_03_22.crt
+          fingerprint=$(openssl x509 -inform DER -in "$CA_FILE" -noout -fingerprint -sha256 | cut -d = -f 2 | tr -d :)
+
+          if [[ "$fingerprint" != "$CA_SHA256" ]]; then
+            echo "::error::Unexpected root CA fingerprint $fingerprint."
+            exit 1
+          fi
+
+      - name: Validate signatures
+        working-directory: ${{ steps.artifact.outputs.download-path }}/tgzfiles
+        env:
+          CA_FILE: ${{ runner.temp }}/MicRooCerAut2011_2011_03_22.crt
+        run: |
+          shopt -s nullglob
+          files=(*.tgz)
+
+          if (( ${#files[@]} == 0 )); then
+            echo '::error::No tarballs found in tgzfiles/.'
+            exit 1
+          fi
+
+          failed=0
+
+          for file in "${files[@]}"; do
+            sh "$GITHUB_WORKSPACE/.github/scripts/validate-codesign.sh" "$file" || failed=1
+          done
+
+          exit "$failed"
+
+      - name: Read version
+        id: version
+        env:
+          DOWNLOAD_PATH: ${{ steps.artifact.outputs.download-path }}
+        run: |
+          version=$(tr -d '[:space:]' < "$DOWNLOAD_PATH/version/version.txt")
+
+          if ! [[ "$version" =~ ^[0-9]+\.[0-9]+\.[0-9]+(-[0-9A-Za-z.-]+)?(\+[0-9A-Za-z.-]+)?$ ]]; then
+            echo '::error::version/version.txt does not contain a valid semantic version.'
+            exit 1
+          fi
+
+          # Pre-release if there is a hyphen before the build metadata, e.g. 4.19.3-main.20261222.d19359b.
+          if [[ "${version%%+*}" == *-* ]]; then
+            prerelease=true
+          else
+            prerelease=false
+          fi
+
+          echo "Version $version, pre-release: $prerelease"
+          echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
+          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+
+      - name: Read commitish
+        id: commitish
+        env:
+          DOWNLOAD_PATH: ${{ steps.artifact.outputs.download-path }}
+        run: |
+          commitish=$(tr -d '[:space:]' < "$DOWNLOAD_PATH/commitish.txt")
+
+          if [[ -z "$commitish" ]]; then
+            echo '::error::commitish.txt is empty.'
+            exit 1
+          fi
+
+          echo "Commitish $commitish"
+          echo "commitish=$commitish" >> "$GITHUB_OUTPUT"
+
+      - name: Prepare release notes
+        env:
+          DOWNLOAD_PATH: ${{ steps.artifact.outputs.download-path }}
+          TAG: ${{ steps.version.outputs.tag }}
+        # Same format as https://github.com/microsoft/BotFramework-WebChat/releases/tag/v4.19.2.
+        run: |
+          shopt -s nullglob
+          bundles=("$DOWNLOAD_PATH"/bundles/*.js)
+
+          if (( ${#bundles[@]} == 0 )); then
+            echo '::error::No bundles found in bundles/.'
+            exit 1
+          fi
+
+          # From "## [Unreleased]" up to, but excluding, the next "## " heading.
+          changelog=$(awk '/^## / { if (found) exit; if (/^## \[Unreleased\]/) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
+
+          if [[ -z "$changelog" ]]; then
+            echo '::error::No "## [Unreleased]" section found in CHANGELOG.md of the artifact.'
+            exit 1
+          fi
+
+          mkdir -p ./release
+
+          {
+            echo '### Subresource Integrity'
+            echo
+            echo '```html'
+
+            first=1
+
+            for bundle in "${bundles[@]}"; do
+              (( first )) || echo
+              first=0
+
+              echo '<script'
+              echo '  crossorigin="anonymous"'
+              echo "  integrity=\"sha384-$(openssl dgst -sha384 -binary "$bundle" | openssl base64 -A)\""
+              echo "  src=\"https://github.com/$GITHUB_REPOSITORY/releases/download/$TAG/$(basename "$bundle")\""
+              echo '></script>'
+            done
+
+            echo '```'
+            echo
+            echo '# Changelog'
+            echo
+            echo "$changelog"
+          } > ./release/notes.md
+
+          cat ./release/notes.md | tee --append "$GITHUB_STEP_SUMMARY"
+
+      - name: Stage release assets
+        env:
+          DOWNLOAD_PATH: ${{ steps.artifact.outputs.download-path }}
+        run: |
+          mkdir -p ./release/assets
+          cp -- "$DOWNLOAD_PATH"/tgzfiles/*.tgz "$DOWNLOAD_PATH"/tgzfiles/*.tgz.p7s "$DOWNLOAD_PATH"/bundles/*.js ./release/assets/
+          ls -la ./release/assets
+
+      - name: Upload release artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          if-no-files-found: error
+          name: ${{ env.RELEASE_ARTIFACT_NAME }}
+          # Re-runs upload again with the same name.
+          overwrite: true
+          path: ./release/
+
+  release:
+    name: Create GitHub release
+    needs: validate
+    permissions:
+      contents: write
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Download release artifact
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          name: ${{ env.RELEASE_ARTIFACT_NAME }}
+          path: ./release
+
+      - name: Create release
+        env:
+          COMMITISH: ${{ needs.validate.outputs.commitish }}
+          GH_REPO: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          PRERELEASE: ${{ needs.validate.outputs.prerelease }}
+          TAG: ${{ needs.validate.outputs.tag }}
+        # Creates the tag on the built commitish if it does not exist.
+        # On re-run, if the release was already created, only (re-)upload the assets.
+        run: |
+          if gh release view "$TAG" > /dev/null 2>&1; then
+            echo "Release $TAG already exists, uploading assets."
+            gh release upload "$TAG" --clobber ./release/assets/*
+          else
+            gh release create "$TAG" \
+              --notes-file ./release/notes.md \
+              --prerelease="$PRERELEASE" \
+              --target "$COMMITISH" \
+              --title "$TAG" \
+              ./release/assets/*
+          fi

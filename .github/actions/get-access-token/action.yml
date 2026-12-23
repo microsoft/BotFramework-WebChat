@@ -1,0 +1,81 @@
+name: 'Get Azure access token'
+description: 'Exchanges the GitHub OIDC token for an Azure access token via the token endpoint. The job must grant the id-token write permission.'
+
+inputs:
+  client-id:
+    description: 'Client ID of the managed identity to get the token from'
+    required: true
+  debug:
+    default: 'false'
+    description: 'Set to "true" to print the decoded GitHub OIDC token'
+    required: false
+  scope:
+    default: ''
+    description: 'Token scope, e.g. 499b84ac-1321-427f-aa17-267ca6975798/.default for Azure DevOps (empty uses the function default, Azure Resource Manager)'
+    required: false
+  url:
+    description: 'Token endpoint URL'
+    required: true
+
+outputs:
+  access-token:
+    description: 'Azure access token (masked in logs)'
+    value: ${{ steps.access-token.outputs.access-token }}
+  expires-on:
+    description: 'Expiry of the access token, in ISO 8601'
+    value: ${{ steps.access-token.outputs.expires-on }}
+
+runs:
+  using: composite
+  steps:
+    - name: Get GitHub OIDC token
+      id: id-token
+      shell: bash
+      run: |
+        set -euo pipefail
+        : "${ACTIONS_ID_TOKEN_REQUEST_URL:?Missing OIDC request URL. Grant the job \"id-token: write\" permission.}"
+        id_token=$(curl --fail --show-error --silent \
+          --header "Authorization: Bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+          "$ACTIONS_ID_TOKEN_REQUEST_URL" | jq -er '.value')
+        echo "::add-mask::$id_token"
+        echo "id-token=$id_token" >> "$GITHUB_OUTPUT"
+
+    - name: Print decoded GitHub OIDC token
+      if: inputs.debug == 'true'
+      shell: bash
+      env:
+        ID_TOKEN: ${{ steps.id-token.outputs.id-token }}
+      # JWT segments are base64url without padding; convert to standard base64 before @base64d.
+      run: |
+        jq -R '
+          split(".") | .[0], .[1]
+          | gsub("-"; "+") | gsub("_"; "/")
+          | . + ("=" * ((4 - length % 4) % 4))
+          | @base64d | fromjson
+        ' <<< "$ID_TOKEN"
+
+    - name: Call token endpoint
+      id: access-token
+      shell: bash
+      env:
+        CLIENT_ID: ${{ inputs.client-id }}
+        ID_TOKEN: ${{ steps.id-token.outputs.id-token }}
+        SCOPE: ${{ inputs.scope }}
+        URL: ${{ inputs.url }}
+      run: |
+        set -euo pipefail
+        : "${URL:?The url input is required.}"
+        set -euo pipefail
+        : "${CLIENT_ID:?The client-id input is required.}"
+        response=$(curl --fail-with-body --show-error --silent \
+          --request POST \
+          --header "Authorization: Bearer $ID_TOKEN" \
+          ${SCOPE:+--url-query "scope=$SCOPE"} \
+          --url-query "client_id=$CLIENT_ID" \
+          "$URL")
+        access_token=$(jq -er '.accessToken' <<< "$response")
+        expires_on=$(jq -r '.expiresOn' <<< "$response")
+        echo "::add-mask::$access_token"
+        echo "Access token received, expires on $expires_on"
+        echo "access-token=$access_token" >> "$GITHUB_OUTPUT"
+        echo "expires-on=$expires_on" >> "$GITHUB_OUTPUT"

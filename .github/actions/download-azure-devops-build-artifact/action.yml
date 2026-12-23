@@ -1,0 +1,71 @@
+name: 'Download Azure DevOps build artifact'
+description: 'Downloads a build artifact from an Azure DevOps build and extracts its content into a directory.'
+
+inputs:
+  access-token:
+    description: 'Azure DevOps access token (scope 499b84ac-1321-427f-aa17-267ca6975798/.default)'
+    required: true
+  artifact-name:
+    description: 'Name of the build artifact, e.g. drop'
+    required: true
+  build-id:
+    description: 'Build ID, e.g. from the build-id output of run-azure-devops-pipeline'
+    required: true
+  organization-url:
+    description: 'Organization URL, e.g. https://dev.azure.com/<organization> or https://<organization>.visualstudio.com'
+    required: true
+  path:
+    default: ''
+    description: 'Directory to extract the artifact content into (empty uses ./<artifact-name>)'
+    required: false
+  project:
+    description: 'Project name'
+    required: true
+
+outputs:
+  download-path:
+    description: 'Directory containing the artifact content'
+    value: ${{ steps.download.outputs.download-path }}
+
+runs:
+  using: composite
+  steps:
+    - name: Download artifact
+      id: download
+      shell: bash
+      env:
+        ACCESS_TOKEN: ${{ inputs.access-token }}
+        ARTIFACT_NAME: ${{ inputs.artifact-name }}
+        BUILD_ID: ${{ inputs.build-id }}
+        DESTINATION: ${{ inputs.path || format('./{0}', inputs.artifact-name) }}
+        ORGANIZATION_URL: ${{ inputs.organization-url }}
+        PROJECT: ${{ inputs.project }}
+      run: |
+        set -euo pipefail
+        project=$(jq --null-input --raw-output --arg project "$PROJECT" '$project | @uri')
+        response=$(curl --fail-with-body --show-error --silent \
+          --header "Authorization: Bearer $ACCESS_TOKEN" \
+          --url-query "artifactName=$ARTIFACT_NAME" \
+          --url-query 'api-version=7.1' \
+          "${ORGANIZATION_URL%/}/$project/_apis/build/builds/$BUILD_ID/artifacts")
+
+        if ! download_url=$(jq -er '.resource.downloadUrl' <<< "$response" 2> /dev/null); then
+          echo "::error::Artifact $ARTIFACT_NAME not found in build $BUILD_ID."
+          exit 1
+        fi
+
+        temp_dir=$(mktemp --directory --tmpdir="$RUNNER_TEMP")
+        trap 'rm -rf "$temp_dir"' EXIT
+
+        curl --fail-with-body --show-error --silent --location \
+          --header "Authorization: Bearer $ACCESS_TOKEN" \
+          --output "$temp_dir/artifact.zip" \
+          "$download_url"
+
+        # The ZIP contains a single top-level folder named after the artifact.
+        unzip -q "$temp_dir/artifact.zip" -d "$temp_dir/extracted"
+        mkdir -p "$DESTINATION"
+        cp -a "$temp_dir/extracted/$ARTIFACT_NAME/." "$DESTINATION/"
+
+        echo "Downloaded $ARTIFACT_NAME from build $BUILD_ID into $DESTINATION"
+        echo "download-path=$DESTINATION" >> "$GITHUB_OUTPUT"
