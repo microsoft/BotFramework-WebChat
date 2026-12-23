@@ -24,13 +24,20 @@
         await pageObjects.sendMessageViaSendBox('suggested-actions');
         await pageConditions.numActivitiesShown(2);
 
+        // The flippers show once the carousel has measured that the suggested actions overflow.
+        await pageConditions.became(
+          'suggested actions flippers shown',
+          () => document.querySelector('[aria-label="Suggested actions"] [aria-label="Next"]'),
+          1000
+        );
+
         // WHEN: The right flipper button is clicked.
         document.querySelector('[aria-label="Suggested actions"] [aria-label="Next"]').click();
 
         // THEN: It should scroll to the right.
         await pageConditions.became(
           'suggested actions scrolled to the right',
-          () => document.querySelector('.react-film__filmstrip').scrollLeft > 0,
+          () => document.querySelector('.webchat__suggested-actions__carousel-filmstrip').scrollLeft > 0,
           1000
         );
 
@@ -40,7 +47,7 @@
         // THEN: It should scroll back to the origin.
         await pageConditions.became(
           'suggested actions scrolled back to the origin',
-          () => document.querySelector('.react-film__filmstrip').scrollLeft === 0,
+          () => document.querySelector('.webchat__suggested-actions__carousel-filmstrip').scrollLeft === 0,
           1000
         );
       });
