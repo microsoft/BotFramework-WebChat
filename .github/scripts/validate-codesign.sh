@@ -60,7 +60,7 @@ else
     CA_FILE=$CA_PEM
   fi
 
-  set -- -CAfile "$CA_FILE"
+  set -- -CAfile "$CA_FILE" -no-CApath -no-CAstore
 fi
 
 # Dump embedded certificates (signer + intermediates). The root CA is not embedded,

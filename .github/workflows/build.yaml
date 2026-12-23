@@ -122,6 +122,21 @@ jobs:
           scope: '499b84ac-1321-427f-aa17-267ca6975798/.default' # Azure DevOps
           url: ${{ env.GET_ACCESS_TOKEN_URL }}
 
+      - name: Validate source build
+        env:
+          ACCESS_TOKEN: ${{ steps.access-token.outputs.access-token }}
+          BUILD_ID: ${{ needs.run-pipeline.outputs.build-id }}
+        run: |
+          project=$(jq --null-input --raw-output --arg project "$PROJECT" '$project | @uri')
+          build=$(curl --fail-with-body --show-error --silent \
+            --header "Authorization: Bearer $ACCESS_TOKEN" \
+            "${ORGANIZATION_URL%/}/$project/_apis/build/builds/$BUILD_ID?api-version=7.1")
+
+          if ! jq --exit-status '.status == "completed" and .result == "succeeded"' <<< "$build" > /dev/null; then
+            echo '::error::The source build must be completed and successful before publishing a release.'
+            exit 1
+          fi
+
       - name: Download artifact
         id: artifact
         uses: ./.github/actions/download-azure-devops-build-artifact
@@ -284,8 +299,12 @@ jobs:
             exit 1
           fi
 
-          # From "## [Unreleased]" up to, but excluding, the next "## " heading.
-          changelog=$(awk '/^## / { if (found) exit; if (/^## \[Unreleased\]/) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
+          # Prefer the versioned entry; development builds fall back to Unreleased.
+          changelog=$(awk -v version="${TAG#v}" '/^## / { if (found) exit; if (index($0, "## [" version "]") == 1) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
+
+          if [[ -z "$changelog" ]]; then
+            changelog=$(awk '/^## / { if (found) exit; if (/^## \[Unreleased\]/) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
+          fi
 
           if [[ -z "$changelog" ]]; then
             echo '::error::No "## [Unreleased]" section found in CHANGELOG.md of the artifact.'
@@ -362,9 +381,22 @@ jobs:
         # Creates the tag on the built commitish if it does not exist.
         # On re-run, if the release was already created, only (re-)upload the assets.
         run: |
+          refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG")
+
+          if jq --exit-status --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<< "$refs" > /dev/null; then
+            tagged_commit=$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq '.sha')
+            built_commit=$(gh api "repos/$GH_REPO/commits/$COMMITISH" --jq '.sha')
+
+            if [[ "$tagged_commit" != "$built_commit" ]]; then
+              echo "::error::Tag $TAG does not identify the built commit $built_commit."
+              exit 1
+            fi
+          fi
+
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release $TAG already exists, uploading assets."
             gh release upload "$TAG" --clobber ./release/assets/*
+            gh release edit "$TAG" --notes-file ./release/notes.md
           else
             gh release create "$TAG" \
               --notes-file ./release/notes.md \
