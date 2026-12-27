@@ -300,7 +300,7 @@ jobs:
           fi
 
           # Prefer the versioned entry; development builds fall back to Unreleased.
-          changelog=$(awk -v version="${TAG#v}" '/^## / { if (found) exit; if (index($0, "## [" version "]") == 1) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
+          changelog=$(awk -v version="${TAG#buddy/}" '/^## / { if (found) exit; if (index($0, "## [" version "]") == 1) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
 
           if [[ -z "$changelog" ]]; then
             changelog=$(awk '/^## / { if (found) exit; if (/^## \[Unreleased\]/) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
