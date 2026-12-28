@@ -11,13 +11,17 @@ if (PROXY_BOT_URL) {
 
   console.log(`Will redirect /api/messages to ${new URL('api/messages', PROXY_BOT_URL).href}`);
 
-  module.exports = (req, res) => {
-    proxy.web(req, res, { target: PROXY_BOT_URL });
+  // restify 11 ends the request when an async handler resolves, so wait until the proxied response is sent.
+  module.exports = async (req, res) => {
+    await new Promise((resolve, reject) => {
+      res.once('close', resolve);
+      proxy.web(req, res, { target: PROXY_BOT_URL }, reject);
+    });
   };
 } else {
   let warningShown;
 
-  module.exports = (_, res) => {
+  module.exports = async (_, res) => {
     if (!warningShown) {
       warningShown = true;
       console.warn('PROXY_BOT_URL is not set, we are not reverse-proxying /api/messages.');
