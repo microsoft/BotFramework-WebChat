@@ -1,0 +1,122 @@
+name: 'Run Azure DevOps pipeline'
+description: 'Queues an Azure DevOps pipeline, waits for it to finish, and fails unless the build succeeded.'
+
+inputs:
+  access-token:
+    description: 'Azure DevOps access token (scope 499b84ac-1321-427f-aa17-267ca6975798/.default)'
+    required: true
+  definition-id:
+    description: 'Build definition (pipeline) ID'
+    required: true
+  organization-url:
+    description: 'Organization URL, e.g. https://dev.azure.com/<organization> or https://<organization>.visualstudio.com'
+    required: true
+  parameters:
+    description: 'Runtime parameters as a JSON object, e.g. {"name": "value"}. They must be declared under "parameters:" in the pipeline YAML. Values are sent as strings.'
+    default: '{}'
+  project:
+    description: 'Project name'
+    required: true
+  variables:
+    description: 'Queue-time variables as a JSON object, e.g. {"name": "value"}. They must be marked "Settable at queue time" in the pipeline. Values are sent as strings.'
+    default: '{}'
+
+outputs:
+  build-id:
+    description: 'ID of the queued build, e.g. for downloading its artifacts'
+    value: ${{ steps.queue.outputs.build-id }}
+  result:
+    description: 'Build result: succeeded, partiallySucceeded, failed or canceled'
+    value: ${{ steps.wait.outputs.result }}
+  web-url:
+    description: 'Link to the build in Azure DevOps'
+    value: ${{ steps.queue.outputs.web-url }}
+
+runs:
+  using: composite
+  steps:
+    - name: Queue pipeline
+      id: queue
+      shell: bash
+      env:
+        ACCESS_TOKEN: ${{ inputs.access-token }}
+        DEFINITION_ID: ${{ inputs.definition-id }}
+        ORGANIZATION_URL: ${{ inputs.organization-url }}
+        PARAMETERS: ${{ inputs.parameters }}
+        PROJECT: ${{ inputs.project }}
+        VARIABLES: ${{ inputs.variables }}
+      run: |
+        set -euo pipefail
+        # Template parameters and queue-time variables must be string values. Variables are sent as a JSON string.
+        body=$(jq -n --argjson id "$DEFINITION_ID" --argjson parameters "${PARAMETERS:-{\}}" --argjson variables "${VARIABLES:-{\}}" '
+          def stringify: map_values(if type == "string" then . else tojson end);
+          if ($parameters | type) != "object" then error("parameters must be a JSON object") else . end
+          | if ($variables | type) != "object" then error("variables must be a JSON object") else . end
+          | { definition: { id: $id }, templateParameters: ($parameters | stringify) }
+          + if ($variables | length) > 0 then { parameters: ($variables | stringify | tojson) } else {} end
+        ')
+        echo "Request body: $body"
+        builds_url="${ORGANIZATION_URL%/}/$(jq --null-input --raw-output --arg project "$PROJECT" '$project | @uri')/_apis/build/builds"
+
+        if ! response=$(curl --fail-with-body --show-error --silent \
+          --request POST \
+          --header "Authorization: Bearer $ACCESS_TOKEN" \
+          --header 'Content-Type: application/json' \
+          --data "$body" \
+          "$builds_url?api-version=7.1"); then
+          # Azure DevOps explains 4xx errors in the body, details are in customProperties.ValidationResults.
+          echo 'Response body:'
+          jq . <<< "$response" 2> /dev/null || echo "$response"
+
+          message=$(jq -r '.message // empty' <<< "$response" 2> /dev/null || true)
+          echo "::error::Azure DevOps did not queue the pipeline: ${message:-$response}"
+          jq -r '.customProperties.ValidationResults[]? | "::error::\(.result): \(.message)"' <<< "$response" 2> /dev/null || true
+          exit 1
+        fi
+
+        # Azure DevOps answers unauthorized calls with an HTML sign-in page instead of a 401.
+        if ! build_id=$(jq -er '.id' <<< "$response" 2> /dev/null); then
+          echo "::error::Azure DevOps did not queue the pipeline. Check that the identity is added to the organization and can queue builds."
+          exit 1
+        fi
+
+        definition_name=$(jq -r '.definition.name' <<< "$response")
+        web_url=$(jq -r '._links.web.href' <<< "$response")
+        echo "Queued $definition_name, build $build_id: $web_url"
+        echo "build-id=$build_id" >> "$GITHUB_OUTPUT"
+        echo "builds-url=$builds_url" >> "$GITHUB_OUTPUT"
+        echo "definition-name=$definition_name" >> "$GITHUB_OUTPUT"
+        echo "web-url=$web_url" >> "$GITHUB_OUTPUT"
+
+    - name: Wait for pipeline
+      id: wait
+      shell: bash
+      env:
+        ACCESS_TOKEN: ${{ inputs.access-token }}
+        BUILD_ID: ${{ steps.queue.outputs.build-id }}
+        BUILDS_URL: ${{ steps.queue.outputs.builds-url }}
+        DEFINITION_NAME: ${{ steps.queue.outputs.definition-name }}
+        WEB_URL: ${{ steps.queue.outputs.web-url }}
+      run: |
+        set -euo pipefail
+        while :; do
+          sleep 30
+          response=$(curl --fail-with-body --show-error --silent --retry 3 \
+            --header "Authorization: Bearer $ACCESS_TOKEN" \
+            "$BUILDS_URL/$BUILD_ID?api-version=7.1")
+          status=$(jq -er '.status' <<< "$response")
+          echo "Build $BUILD_ID: $status"
+          [[ "$status" == 'completed' ]] && break
+        done
+
+        result=$(jq -r '.result' <<< "$response")
+        echo "result=$result" >> "$GITHUB_OUTPUT"
+        echo "### $DEFINITION_NAME: $result" >> "$GITHUB_STEP_SUMMARY"
+        echo "[Build $BUILD_ID]($WEB_URL)" >> "$GITHUB_STEP_SUMMARY"
+
+        if [[ "$result" == 'succeeded' ]]; then
+          echo "Build $BUILD_ID succeeded: $WEB_URL"
+        else
+          echo "::error::Build $BUILD_ID $result: $WEB_URL"
+          exit 1
+        fi
