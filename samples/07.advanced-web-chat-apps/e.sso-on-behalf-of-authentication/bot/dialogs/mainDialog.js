@@ -10,7 +10,7 @@ const {
   WaterfallDialog
 } = require('botbuilder-dialogs');
 const { LogoutDialog } = require('./logoutDialog');
-const { OAuthHelpers } = require('../OAuthHelpers');
+const { OAuthHelpers } = require('../oAuthHelpers');
 
 const MAIN_WATERFALL_DIALOG = 'mainWaterfallDialog';
 const OAUTH_PROMPT = 'oAuthPrompt';
