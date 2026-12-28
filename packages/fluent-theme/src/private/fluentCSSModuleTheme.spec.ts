@@ -95,9 +95,17 @@ function getFluentCompounds(path: string): readonly (readonly string[])[] {
   );
 }
 
-// FluentIcon's own classes, which happen to share a name with a Web Chat class.
-const FLUENT_ICON_LOCAL_NAMES: ReadonlySet<string> = Object.freeze(
-  new Set(['appearance--text', 'icon--attachment', 'icon--microphone', 'icon--send'])
+// Classes of Fluent's own elements (FluentIcon, suggested actions), which happen to share a name with a Web Chat class.
+const FLUENT_OWN_LOCAL_NAMES: ReadonlySet<string> = Object.freeze(
+  new Set([
+    'appearance--text',
+    'icon--attachment',
+    'icon--microphone',
+    'icon--send',
+    'suggested-action',
+    'suggested-action__image',
+    'suggested-actions'
+  ])
 );
 
 scenario(
@@ -113,7 +121,7 @@ scenario(
           webChatLocalNamesOutsideOverrides: isOverrideModule(path)
             ? []
             : getLocalNames(path).filter(
-                localName => webChatLocalNames.has(localName) && !FLUENT_ICON_LOCAL_NAMES.has(localName)
+                localName => webChatLocalNames.has(localName) && !FLUENT_OWN_LOCAL_NAMES.has(localName)
               )
         }))
       )

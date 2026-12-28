@@ -9,7 +9,7 @@ import AccessibleButton from './AccessibleButton';
 import { useRovingFocusItemRef } from './private/rovingFocus';
 import styles from './SuggestedAction.module.css';
 
-const { useFocus, usePerformCardAction, useScrollToEnd, useStyleSet, useSuggestedActionsHooks, useUIState } = hooks;
+const { useFocus, usePerformCardAction, useScrollToEnd, useSuggestedActionsHooks, useUIState } = hooks;
 
 type SuggestedActionProps = Readonly<{
   buttonText: string | undefined;
@@ -46,7 +46,6 @@ function SuggestedAction({
   value
 }: SuggestedActionProps) {
   const [_, setSuggestedActions] = useSuggestedActionsHooks().useSuggestedActions();
-  const [{ suggestedAction: suggestedActionStyleSet }] = useStyleSet();
   const [uiState] = useUIState();
   const focus = useFocus();
   const focusRef = useRovingFocusItemRef<HTMLButtonElement>(itemIndex);
@@ -77,7 +76,7 @@ function SuggestedAction({
 
   return (
     <AccessibleButton
-      className={cx(classNames['suggested-action'], suggestedActionStyleSet + '', (className || '') + '')}
+      className={cx(classNames['suggested-action'], (className || '') + '')}
       data-testid={testIds.sendBoxSuggestedAction}
       disabled={uiState === 'disabled'}
       onClick={handleClick}

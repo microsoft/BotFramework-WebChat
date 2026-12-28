@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <link href="/assets/index.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body>
+    <main id="webchat"></main>
+    <script type="importmap">
+      {
+        "imports": {
+          "@testduet/wait-for": "https://esm.sh/@testduet/wait-for",
+          "botframework-webchat": "/__dist__/packages/bundle/static/botframework-webchat.js",
+          "botframework-webchat/": "/__dist__/packages/bundle/static/botframework-webchat/",
+          "react": "/__dist__/packages/bundle/static/react.js",
+          "react-dom": "/__dist__/packages/bundle/static/react-dom.js",
+          "react-dom/client": "/__dist__/packages/bundle/static/react-dom/client.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import '/test-harness.mjs';
+      import '/test-page-object.mjs';
+
+      import { waitFor } from '@testduet/wait-for';
+      import { createStoreWithOptions, ReactWebChat, testIds } from 'botframework-webchat';
+      import { createElement } from 'react';
+      import { createRoot } from 'react-dom/client';
+
+      // TODO: Should find ways to eliminate this line.
+      window.WebChat = { createStoreWithOptions, testIds };
+
+      run(async function () {
+        const { directLine, store } = testHelpers.createDirectLineEmulator();
+        const root = createRoot(document.getElementById('webchat'));
+
+        const render = suggestedActionsCarouselFlipperSize =>
+          root.render(
+            createElement(ReactWebChat, {
+              directLine,
+              store,
+              styleOptions: {
+                suggestedActionsCarouselFlipperSize,
+                // By default, a disabled flipper looks the same as an enabled one, make it lighter so the snapshots show it.
+                transcriptOverlayButtonBackgroundOnDisabled: 'rgba(0, 0, 0, .2)'
+              }
+            })
+          );
+
+        // GIVEN: The flippers are 20 pixels (default).
+        render(20);
+
+        await pageConditions.uiConnected();
+
+        // GIVEN: 6 suggested actions, they overflow.
+        await directLine.emulateIncomingActivity({
+          from: { role: 'bot' },
+          suggestedActions: {
+            actions: [1, 2, 3, 4, 5, 6].map(index => ({
+              title: `Action ${index}`,
+              type: 'imBack',
+              value: `Action ${index}`
+            })),
+            to: []
+          },
+          text: 'Please select one of the actions below',
+          type: 'message'
+        });
+
+        await pageConditions.numActivitiesShown(1);
+
+        await waitFor(() =>
+          expect(document.querySelectorAll('.webchat__suggested-actions .carousel-flipper')).toHaveLength(2)
+        );
+
+        const filmstrip = document.querySelector('.webchat__suggested-actions__carousel-filmstrip');
+        const getNextFlipper = () => document.querySelector('.webchat__suggested-actions button[aria-label="Next"]');
+
+        // GIVEN: The suggested actions are scrolled to the end, the "Next" flipper is disabled (lighter).
+        filmstrip.scrollLeft = filmstrip.scrollWidth;
+
+        await waitFor(() => expect(getNextFlipper().getAttribute('aria-disabled')).toBe('true'));
+
+        const { scrollLeft } = filmstrip;
+
+        // WHEN: The flippers grow to 40 pixels, as wide as their box: only the padding of the first and the last suggested actions grows.
+        render(40);
+
+        await waitFor(() => expect(filmstrip.scrollWidth - filmstrip.clientWidth).toBeGreaterThan(scrollLeft + 1));
+
+        // THEN: The suggested actions can scroll further, the "Next" flipper is enabled.
+        await waitFor(() => expect(getNextFlipper().hasAttribute('aria-disabled')).toBe(false));
+        expect(filmstrip.scrollLeft).toBe(scrollLeft);
+
+        // THEN: Both flippers are 40 pixels, "Next" is enabled (darker), the end of "Action 6" is under it.
+        await host.snapshot('local');
+      });
+    </script>
+  </body>
+</html>

@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en-US">
+  <head>
+    <link href="/assets/index.css" rel="stylesheet" type="text/css" />
+  </head>
+  <body>
+    <main id="webchat"></main>
+    <script type="importmap">
+      {
+        "imports": {
+          "@testduet/wait-for": "https://esm.sh/@testduet/wait-for",
+          "botframework-webchat": "/__dist__/packages/bundle/static/botframework-webchat.js",
+          "botframework-webchat/": "/__dist__/packages/bundle/static/botframework-webchat/",
+          "react": "/__dist__/packages/bundle/static/react.js",
+          "react-dom": "/__dist__/packages/bundle/static/react-dom.js",
+          "react-dom/client": "/__dist__/packages/bundle/static/react-dom/client.js"
+        }
+      }
+    </script>
+    <script type="module">
+      import '/test-harness.mjs';
+      import '/test-page-object.mjs';
+
+      import { waitFor } from '@testduet/wait-for';
+      import { createStoreWithOptions, ReactWebChat, testIds } from 'botframework-webchat';
+      import { createElement } from 'react';
+      import { createRoot } from 'react-dom/client';
+
+      // TODO: Should find ways to eliminate this line.
+      window.WebChat = { createStoreWithOptions, testIds };
+
+      run(async function () {
+        const { directLine, store } = testHelpers.createDirectLineEmulator();
+
+        // GIVEN: The flipper background is a gradient, the hover text color is not set.
+        createRoot(document.getElementById('webchat')).render(
+          createElement(ReactWebChat, {
+            directLine,
+            store,
+            styleOptions: {
+              transcriptOverlayButtonBackground: 'linear-gradient(Red, Blue)', // A gradient, not a color.
+              transcriptOverlayButtonBackgroundOnDisabled: undefined,
+              transcriptOverlayButtonBackgroundOnFocus: undefined,
+              transcriptOverlayButtonBackgroundOnHover: undefined,
+              transcriptOverlayButtonColor: 'White',
+              transcriptOverlayButtonColorOnDisabled: undefined,
+              transcriptOverlayButtonColorOnFocus: 'Yellow', // Set, to tell "falls back to focus" from "falls back to base".
+              transcriptOverlayButtonColorOnHover: undefined
+            }
+          })
+        );
+
+        await pageConditions.uiConnected();
+
+        // GIVEN: 6 suggested actions, they overflow.
+        await directLine.emulateIncomingActivity({
+          from: { role: 'bot' },
+          suggestedActions: {
+            actions: [1, 2, 3, 4, 5, 6].map(index => ({
+              title: `Action ${index}`,
+              type: 'imBack',
+              value: `Action ${index}`
+            })),
+            to: []
+          },
+          text: 'Please select one of the actions below',
+          type: 'message'
+        });
+
+        await pageConditions.numActivitiesShown(1);
+
+        await waitFor(() =>
+          expect(document.querySelectorAll('.webchat__suggested-actions .carousel-flipper')).toHaveLength(2)
+        );
+
+        const nextFlipper = document.querySelector('.webchat__suggested-actions button[aria-label="Next"]');
+
+        // THEN: Both flippers show the red-to-blue gradient with white text.
+        await host.snapshot('local');
+
+        // WHEN: The "Next" flipper is focused.
+        nextFlipper.focus();
+
+        await waitFor(() => expect(document.activeElement).toBe(nextFlipper));
+
+        // THEN: The focused "Next" flipper keeps the gradient, its text is yellow.
+        await host.snapshot('local');
+
+        // WHEN: The focused "Next" flipper is hovered.
+        await host.hover(nextFlipper);
+
+        await waitFor(() => expect(nextFlipper.matches(':focus:hover')).toBe(true));
+
+        // THEN: The focused and hovered "Next" flipper keeps the gradient, its text is white: hover falls back to the base color, not focus.
+        await host.snapshot('local');
+      });
+    </script>
+  </body>
+</html>
