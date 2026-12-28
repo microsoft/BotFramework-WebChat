@@ -1,16 +1,21 @@
 /* eslint react/no-array-index-key: "off" */
 
+import {
+  useCarouselItemContainerRef,
+  useCarouselScrollableRef,
+  useCarouselState
+} from '@msinternal/botframework-webchat-component-carousel';
 import { reactNode, validateProps, type InferReactProps } from '@msinternal/botframework-webchat-react-valibot';
 import { hooks } from 'botframework-webchat-api';
 import classNames from 'classnames';
-import React, { useCallback, useMemo, useRef } from 'react';
-import { createBasicStyleSet as createBasicStyleSetForReactFilm, ReactFilm } from 'react-film';
+import React, { Children, memo, useCallback, useRef } from 'react';
 import { object, optional, pipe, readonly, string } from 'valibot';
 
+import CarouselComposer from '../Carousel/CarouselComposer';
+import CarouselFlipper from '../Carousel/CarouselFlipper';
 import computeSuggestedActionText from '../Utils/computeSuggestedActionText';
 import { useStyleToEmotionObject } from '../hooks/internal/styleToEmotionObject';
 import useFocusWithin from '../hooks/internal/useFocusWithin';
-import useNonce from '../hooks/internal/useNonce';
 import useFocus from '../hooks/useFocus';
 import useStyleSet from '../hooks/useStyleSet';
 import RovingTabIndexComposer from '../providers/RovingTabIndex/RovingTabIndexComposer';
@@ -32,7 +37,7 @@ const ROOT_STYLE = {
   }
 };
 
-const suggestedActionContainerPropsSchema = pipe(
+const suggestedActionsContainerPropsSchema = pipe(
   object({
     children: optional(reactNode()),
     className: optional(string()),
@@ -41,46 +46,76 @@ const suggestedActionContainerPropsSchema = pipe(
   readonly()
 );
 
-type SuggestedActionContainerProps = InferReactProps<typeof suggestedActionContainerPropsSchema>;
+type SuggestedActionsContainerProps = InferReactProps<typeof suggestedActionsContainerPropsSchema>;
 
-const SuggestedActionCarouselContainer = (props: SuggestedActionContainerProps) => {
-  const { children, className, label } = validateProps(suggestedActionContainerPropsSchema, props);
+const suggestedActionCarouselPropsSchema = pipe(
+  object({
+    children: optional(reactNode())
+  }),
+  readonly()
+);
 
-  const [
-    {
-      stylesRoot,
-      suggestedActionsCarouselFlipperBoxWidth,
-      suggestedActionsCarouselFlipperCursor,
-      suggestedActionsCarouselFlipperSize
-    }
-  ] = useStyleOptions();
+type SuggestedActionCarouselProps = InferReactProps<typeof suggestedActionCarouselPropsSchema>;
+
+function SuggestedActionCarousel(props: SuggestedActionCarouselProps) {
+  const { children } = validateProps(suggestedActionCarouselPropsSchema, props);
+
+  const [{ atEnd, atStart, overflowing, scrolling }] = useCarouselState();
+  const [direction] = useDirection();
+  const itemContainerRef = useCarouselItemContainerRef();
+  const localize = useLocalizer();
+  const scrollableRef = useCarouselScrollableRef();
+
+  // Unlike the attachment carousel, flippers are always shown: at the edge, they are disabled.
+  // The `react-film__*` class names are deprecated and have no styles.
+  return (
+    <div className="webchat__suggested-actions__carousel" dir={direction}>
+      <div
+        className={classNames('webchat__suggested-actions__carousel-main', 'react-film__main', {
+          'react-film__main--scrolling': scrolling
+        })}
+      >
+        {overflowing && (
+          <CarouselFlipper
+            aria-label={localize('SUGGESTED_ACTIONS_FLIPPER_PREVIOUS_ALT')}
+            atEdge={atStart}
+            mode="previous"
+          />
+        )}
+        <div
+          className={classNames('webchat__suggested-actions__carousel-filmstrip', 'react-film__filmstrip')}
+          ref={scrollableRef}
+        >
+          <ul
+            className={classNames('webchat__suggested-actions__carousel-list', 'react-film__filmstrip__list')}
+            ref={itemContainerRef}
+          >
+            {Children.map(children, child => (
+              <li className={classNames('webchat__suggested-actions__carousel-item', 'react-film__filmstrip__item')}>
+                {child}
+              </li>
+            ))}
+          </ul>
+        </div>
+        {overflowing && (
+          <CarouselFlipper aria-label={localize('SUGGESTED_ACTIONS_FLIPPER_NEXT_ALT')} atEdge={atEnd} mode="next" />
+        )}
+      </div>
+    </div>
+  );
+}
+
+SuggestedActionCarousel.displayName = 'SuggestedActionCarousel';
+
+function SuggestedActionCarouselContainer(props: SuggestedActionsContainerProps) {
+  const { children, className, label } = validateProps(suggestedActionsContainerPropsSchema, props);
+
   const [{ suggestedActions: suggestedActionsStyleSet }] = useStyleSet();
   const [direction] = useDirection();
-  const [nonce] = useNonce();
-  const localize = useLocalizer();
-  const ref = useRef();
+  const ref = useRef<HTMLDivElement>(null);
   const rootClassName = useStyleToEmotionObject()(ROOT_STYLE) + '';
 
-  const filmStyleSet = useMemo(
-    () =>
-      createBasicStyleSetForReactFilm({
-        autoHide: false,
-        cursor: suggestedActionsCarouselFlipperCursor,
-        flipperBoxWidth: suggestedActionsCarouselFlipperBoxWidth,
-        flipperSize: suggestedActionsCarouselFlipperSize
-      }),
-    [
-      suggestedActionsCarouselFlipperBoxWidth,
-      suggestedActionsCarouselFlipperCursor,
-      suggestedActionsCarouselFlipperSize
-    ]
-  );
-  const nextFlipperAriaLabel = localize('SUGGESTED_ACTIONS_FLIPPER_NEXT_ALT');
-  const previousFlipperAriaLabel = localize('SUGGESTED_ACTIONS_FLIPPER_PREVIOUS_ALT');
-
   const [focusedWithin] = useFocusWithin(ref);
-  const leftFlipperAriaLabel = direction === 'rtl' ? nextFlipperAriaLabel : previousFlipperAriaLabel;
-  const rightFlipperAriaLabel = direction === 'rtl' ? previousFlipperAriaLabel : nextFlipperAriaLabel;
 
   return (
     // TODO: The content of suggested actions should be the labelled by the activity.
@@ -97,35 +132,25 @@ const SuggestedActionCarouselContainer = (props: SuggestedActionContainerProps) 
         },
         rootClassName,
         suggestedActionsStyleSet + '',
-        (className || '') + ''
+        className
       )}
       ref={ref}
       role="toolbar"
     >
-      {!!children && !!React.Children.count(children) && (
-        <ReactFilm
-          autoCenter={false}
-          className="webchat__suggested-actions__carousel"
-          dir={direction}
-          flipperBlurFocusOnClick={true}
-          leftFlipperAriaLabel={leftFlipperAriaLabel}
-          nonce={nonce}
-          rightFlipperAriaLabel={rightFlipperAriaLabel}
-          showDots={false}
-          showScrollBar={false}
-          styleSet={filmStyleSet}
-          stylesRoot={stylesRoot}
-        >
-          {children}
-        </ReactFilm>
+      {!!Children.count(children) && (
+        <CarouselComposer>
+          <SuggestedActionCarousel>{children}</SuggestedActionCarousel>
+        </CarouselComposer>
       )}
       <div className="webchat__suggested-actions__focus-indicator" />
     </div>
   );
-};
+}
 
-const SuggestedActionFlowContainer = (props: SuggestedActionContainerProps) => {
-  const { children, className, label } = validateProps(suggestedActionContainerPropsSchema, props);
+SuggestedActionCarouselContainer.displayName = 'SuggestedActionCarouselContainer';
+
+function SuggestedActionFlowContainer(props: SuggestedActionsContainerProps) {
+  const { children, className, label } = validateProps(suggestedActionsContainerPropsSchema, props);
 
   const [{ suggestedActions: suggestedActionsStyleSet }] = useStyleSet();
   const rootClassName = useStyleToEmotionObject()(ROOT_STYLE) + '';
@@ -139,13 +164,13 @@ const SuggestedActionFlowContainer = (props: SuggestedActionContainerProps) => {
         'webchat__suggested-actions--flow-layout',
         rootClassName,
         suggestedActionsStyleSet + '',
-        (className || '') + ''
+        className
       )}
       role="toolbar"
     >
-      {!!children && !!React.Children.count(children) && (
+      {!!Children.count(children) && (
         <div className="webchat__suggested-actions__flow-box">
-          {React.Children.map(children, child => (
+          {Children.map(children, child => (
             <div className="webchat__suggested-actions__flow-item-box">{child}</div>
           ))}
         </div>
@@ -153,10 +178,12 @@ const SuggestedActionFlowContainer = (props: SuggestedActionContainerProps) => {
       <div className="webchat__suggested-actions__focus-indicator" />
     </div>
   );
-};
+}
 
-const SuggestedActionStackedContainer = (props: SuggestedActionContainerProps) => {
-  const { children, className, label } = validateProps(suggestedActionContainerPropsSchema, props);
+SuggestedActionFlowContainer.displayName = 'SuggestedActionFlowContainer';
+
+function SuggestedActionStackedContainer(props: SuggestedActionsContainerProps) {
+  const { children, className, label } = validateProps(suggestedActionsContainerPropsSchema, props);
 
   const [{ suggestedActions: suggestedActionsStyleSet }] = useStyleSet();
   const rootClassName = useStyleToEmotionObject()(ROOT_STYLE) + '';
@@ -170,23 +197,30 @@ const SuggestedActionStackedContainer = (props: SuggestedActionContainerProps) =
         'webchat__suggested-actions--stacked-layout',
         rootClassName,
         suggestedActionsStyleSet + '',
-        (className || '') + ''
+        className
       )}
       role="toolbar"
     >
-      {!!children && !!React.Children.count(children) && (
-        <div className="webchat__suggested-actions__stack">{children}</div>
-      )}
+      {!!Children.count(children) && <div className="webchat__suggested-actions__stack">{children}</div>}
       <div className="webchat__suggested-actions__focus-indicator" />
     </div>
   );
-};
+}
 
-type SuggestedActionsProps = Readonly<{
-  className?: string;
-}>;
+SuggestedActionStackedContainer.displayName = 'SuggestedActionStackedContainer';
 
-const SuggestedActions = ({ className }: SuggestedActionsProps) => {
+const suggestedActionsPropsSchema = pipe(
+  object({
+    className: optional(string())
+  }),
+  readonly()
+);
+
+type SuggestedActionsProps = InferReactProps<typeof suggestedActionsPropsSchema>;
+
+function SuggestedActions(props: SuggestedActionsProps) {
+  const { className } = validateProps(suggestedActionsPropsSchema, props);
+
   const [suggestedActions] = useSuggestedActionsHooks().useSuggestedActions();
   const [{ suggestedActionLayout, suggestedActionsStackedLayoutButtonTextWrap }] = useStyleOptions();
   const localize = useLocalizer();
@@ -245,35 +279,28 @@ const SuggestedActions = ({ className }: SuggestedActionsProps) => {
   });
 
   // If there are no suggested actions, we will render nothing.
-  if (!children.length) {
-    return null;
-  }
-
-  if (suggestedActionLayout === 'flow') {
-    return (
-      <RovingTabIndexComposer onEscapeKey={handleEscapeKey}>
-        <SuggestedActionFlowContainer className={className} label={label}>
-          {children}
-        </SuggestedActionFlowContainer>
-      </RovingTabIndexComposer>
-    );
-  } else if (suggestedActionLayout === 'stacked') {
-    return (
-      <RovingTabIndexComposer onEscapeKey={handleEscapeKey} orientation="vertical">
-        <SuggestedActionStackedContainer className={className} label={label}>
-          {children}
-        </SuggestedActionStackedContainer>
-      </RovingTabIndexComposer>
-    );
-  }
-
-  return (
+  return !children.length ? null : suggestedActionLayout === 'flow' ? (
+    <RovingTabIndexComposer onEscapeKey={handleEscapeKey}>
+      <SuggestedActionFlowContainer className={className} label={label}>
+        {children}
+      </SuggestedActionFlowContainer>
+    </RovingTabIndexComposer>
+  ) : suggestedActionLayout === 'stacked' ? (
+    <RovingTabIndexComposer onEscapeKey={handleEscapeKey} orientation="vertical">
+      <SuggestedActionStackedContainer className={className} label={label}>
+        {children}
+      </SuggestedActionStackedContainer>
+    </RovingTabIndexComposer>
+  ) : (
     <RovingTabIndexComposer onEscapeKey={handleEscapeKey}>
       <SuggestedActionCarouselContainer className={className} label={label}>
         {children}
       </SuggestedActionCarouselContainer>
     </RovingTabIndexComposer>
   );
-};
+}
 
-export default SuggestedActions;
+SuggestedActions.displayName = 'SuggestedActions';
+
+export default memo(SuggestedActions);
+export { suggestedActionsPropsSchema, type SuggestedActionsProps };
