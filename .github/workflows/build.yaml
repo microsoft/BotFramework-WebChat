@@ -268,7 +268,7 @@ jobs:
 
           echo "Version $version, pre-release: $prerelease"
           echo "prerelease=$prerelease" >> "$GITHUB_OUTPUT"
-          echo "tag=v$version" >> "$GITHUB_OUTPUT"
+          echo "tag=buddy/$version" >> "$GITHUB_OUTPUT"
 
       - name: Read commitish
         id: commitish
@@ -300,7 +300,7 @@ jobs:
           fi
 
           # Prefer the versioned entry; development builds fall back to Unreleased.
-          changelog=$(awk -v version="${TAG#v}" '/^## / { if (found) exit; if (index($0, "## [" version "]") == 1) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
+          changelog=$(awk -v version="${TAG#buddy/}" '/^## / { if (found) exit; if (index($0, "## [" version "]") == 1) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
 
           if [[ -z "$changelog" ]]; then
             changelog=$(awk '/^## / { if (found) exit; if (/^## \[Unreleased\]/) found = 1 } found' "$DOWNLOAD_PATH/CHANGELOG.md")
@@ -378,30 +378,38 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PRERELEASE: ${{ needs.validate.outputs.prerelease }}
           TAG: ${{ needs.validate.outputs.tag }}
-        # Creates the tag on the built commitish if it does not exist.
+        # Creates the tag on the built commit if it does not exist, fails if it exists on another commit.
         # On re-run, if the release was already created, only (re-)upload the assets.
         run: |
+          # Resolve to a full SHA, so the tag cannot land on a moved branch.
+          built_commit=$(gh api "repos/$GH_REPO/commits/$COMMITISH" --jq '.sha')
+
           refs=$(gh api "repos/$GH_REPO/git/matching-refs/tags/$TAG")
 
           if jq --exit-status --arg ref "refs/tags/$TAG" 'any(.[]; .ref == $ref)' <<< "$refs" > /dev/null; then
+            # Peels annotated tags to their commit.
             tagged_commit=$(gh api "repos/$GH_REPO/commits/refs/tags/$TAG" --jq '.sha')
-            built_commit=$(gh api "repos/$GH_REPO/commits/$COMMITISH" --jq '.sha')
 
             if [[ "$tagged_commit" != "$built_commit" ]]; then
-              echo "::error::Tag $TAG does not identify the built commit $built_commit."
+              echo "::error::Tag $TAG identifies $tagged_commit, not the built commit $built_commit ($COMMITISH)."
               exit 1
             fi
+
+            echo "Tag $TAG already identifies the built commit $built_commit."
           fi
 
           if gh release view "$TAG" > /dev/null 2>&1; then
             echo "Release $TAG already exists, uploading assets."
             gh release upload "$TAG" --clobber ./release/assets/*
-            gh release edit "$TAG" --notes-file ./release/notes.md
+            gh release edit "$TAG" \
+              --notes-file ./release/notes.md \
+              --prerelease="$PRERELEASE" \
+              --title "$TAG"
           else
             gh release create "$TAG" \
               --notes-file ./release/notes.md \
               --prerelease="$PRERELEASE" \
-              --target "$COMMITISH" \
+              --target "$built_commit" \
               --title "$TAG" \
               ./release/assets/*
           fi
